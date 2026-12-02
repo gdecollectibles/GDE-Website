@@ -1,0 +1,12 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Paredes;Raul;;;
+FN:Raul Paredes
+ORG:GDE Collectibles
+TEL;TYPE=WORK,VOICE:+17869313566
+TEL;TYPE=CELL,VOICE:+13052822015
+EMAIL;TYPE=INTERNET,WORK:raul@gdecollectibles.com
+URL:https://www.gdecollectibles.com
+X-SOCIALPROFILE;TYPE=instagram:https://www.instagram.com/gdecollectibles/
+X-SOCIALPROFILE;TYPE=facebook:https://www.facebook.com/gdecollectibles
+END:VCARD

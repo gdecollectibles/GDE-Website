@@ -4,6 +4,9 @@
 //   POST /api/admin?action=catalog   the app sends prices and sold-out flags: { listings: { <listing>: { price, soldOut } } }
 //   GET  /api/admin?action=orders    every saved checkout; recent unpaid or paid ones are first checked against Authorize.net
 //   POST /api/admin?action=delete-order  { invoice }: removes one saved order (test orders); the payment itself is untouched
+//   POST /api/admin?action=order-ship  { invoice, carrier: ups|fedex|usps, tracking }: saves the shipment and emails the buyer
+//        "Your gun has shipped" once (_shipping.js); later calls only correct the tracking. { order, emailed, alreadyEmailed?, error? }
+//   POST /api/admin?action=order-delivered  { invoice, delivered }: the app's Done box; the account then says "Delivered to your dealer"
 //   GET  /api/admin?action=subscribers&since=<ms>  email-list sign-ups and leavers changed since then (api/account.js saves them)
 //   GET  /api/admin?action=messages     Contact page messages and "make it unique" requests (api/contact.js and
 //                                       api/custom-request.js save them; kind "custom" for the second), newest first
@@ -57,6 +60,7 @@ const mail = require("./_mail");
 const subscribers = require("./_subscribers");
 const { authorizeSetup, authorizeCall, PAID, paymentOf } = require("./_authorize");
 const { confirmOrder } = require("./_orderconfirm");
+const shipping = require("./_shipping");
 
 const RECHECK_DAYS = 8;            // how far back payments are looked up
 const UNPAID_AFTER_MS = 60 * 60 * 1000; // Authorize.net's payment page expires long before this
@@ -195,6 +199,24 @@ module.exports = async function handler(request, response) {
       let payments;
       try { payments = await refreshPayments(orders); } catch (error) { payments = { error: error.message }; }
       return response.status(200).json({ orders, payments, environment: authorizeSetup().environment });
+    }
+    if (action === "order-ship" && request.method === "POST") {
+      const body = await readBody(request);
+      try {
+        return response.status(200).json({ ok: true, ...(await shipping.shipOrder(body.invoice, body)) });
+      } catch (error) {
+        if (error.status) return response.status(error.status).json({ error: error.message });
+        throw error;
+      }
+    }
+    if (action === "order-delivered" && request.method === "POST") {
+      const body = await readBody(request);
+      try {
+        return response.status(200).json({ ok: true, ...(await shipping.setDelivered(body.invoice, body.delivered !== false)) });
+      } catch (error) {
+        if (error.status) return response.status(error.status).json({ error: error.message });
+        throw error;
+      }
     }
     if (action === "subscribers" && request.method === "GET") {
       // Everyone on the email list (or who left it) changed at or after ?since= (ms), oldest change first.

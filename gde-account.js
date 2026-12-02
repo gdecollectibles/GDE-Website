@@ -14,7 +14,7 @@
   const NO_POPUP = ["/checkout", "/payment-success", "/payment-cancel", "/cart", "/account", "/iframe-communicator"];
 
   const css = document.createElement("link");
-  css.rel = "stylesheet"; css.href = "account.css?v=20261117gift2";
+  css.rel = "stylesheet"; css.href = "account.css?v=20261202round";
   document.head.append(css);
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -514,6 +514,21 @@
   const day = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }); };
   const statusClass = (s) => s === "paid" ? "paid" : ["declined", "voided", "refunded", "not_paid"].includes(s) ? "bad" : "";
 
+  // Paid orders (user, Dec 2): a 4-step bar, Ordered → Being made → Shipped → Delivered, set from the app (Mark shipped, Done).
+  const STEPS = ["Ordered", "Being made", "Shipped", "Delivered"];
+  const AT = { making: 1, shipped: 2, delivered: 3 };
+  const short = (iso) => { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; };
+  function progressHtml(o) {
+    const at = AT[o.stage];
+    if (at === undefined) return "";
+    const when = [short(o.createdAt), at === 1 ? "2 to 4 weeks" : "", short(o.shipment?.shippedAt), short(o.deliveredAt)];
+    const steps = STEPS.map((name, i) => {
+      const cls = i < at || o.stage === "delivered" ? "done" : i === at ? "now" : "";
+      return `<li class="${cls}"${i === at ? ' aria-current="step"' : ""}><i></i><b>${name}</b>${cls && when[i] ? `<span>${esc(when[i])}</span>` : ""}</li>`;
+    }).join("");
+    return `<div class="gde-progress-wrap"><p class="gde-progress-now">${esc(o.statusText)}</p><ol class="gde-progress" aria-label="Order progress">${steps}</ol></div>`;
+  }
+
   function orderHtml(o) {
     const items = o.items.map((i) => {
       const p = productsRef?.[i.listing];
@@ -522,8 +537,11 @@
       return `<div class="gde-order-item"><div class="thumb-img"${photo}></div><div>${name}${p ? `<div class="gde-note">${esc(p.platform || "")}${p.finish ? " · " + esc(p.finish) : ""}</div>` : ""}</div><b>${money(i.price)}</b></div>`;
     }).join("");
     return `<article class="gde-order">
-      <div class="gde-order-top"><div><strong>${esc(o.invoice)}</strong> <span>${day(o.createdAt)}</span></div><span class="gde-status ${statusClass(o.status)}">${esc(o.statusText)}</span></div>
+      <div class="gde-order-top"><div><strong>${esc(o.invoice)}</strong> <span>${day(o.createdAt)}</span></div>${o.stage ? "" : `<span class="gde-status ${statusClass(o.status)}">${esc(o.statusText)}</span>`}</div>
+      ${progressHtml(o)}
       ${items}
+      ${o.shipment ? `<div class="gde-order-ship">${o.stage === "delivered" ? "Delivered to your dealer" : `Shipped ${day(o.shipment.shippedAt)}`} · ${esc(o.shipment.carrierName)} <a href="${esc(o.shipment.url)}" target="_blank" rel="noopener">${esc(o.shipment.tracking)}</a></div>`
+        : o.stage === "making" ? `<div class="gde-order-ship">It usually ships in 2 to 4 weeks, and we'll email you the tracking number. <a href="/contact">Ask for an update</a></div>` : ""}
       <div class="gde-order-foot"><span>${o.ffl?.business ? `Transfer to ${esc(o.ffl.business)}` : "FFL transfer"}${o.test ? " · test order" : ""}</span><span>Total <strong>${money(o.amount)}</strong></span></div>
     </article>`;
   }

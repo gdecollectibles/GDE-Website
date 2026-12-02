@@ -145,6 +145,21 @@
 .gde-order-item b{font-weight:500}
 .gde-order-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line,#242427);padding-top:14px;color:var(--muted,#8e8e93);font-size:.85rem}
 .gde-order-foot strong{color:var(--text,#f2f2f3);font-weight:500}
+.gde-progress-wrap{display:grid;gap:14px}
+.gde-progress-now{margin:0;font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--text,#f2f2f3);font-weight:600}
+.gde-progress{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gde-progress li{display:grid;gap:8px;align-content:start;min-width:0}
+.gde-progress i{display:block;height:6px;border-radius:3px;background:var(--line,#242427);overflow:hidden;position:relative}
+.gde-progress li.done i{background:var(--text,#f2f2f3)}
+.gde-progress li.now i{background:#f2f2f3}
+.gde-progress li.now i:after{content:"";position:absolute;top:0;bottom:0;left:-14px;right:0;background:repeating-linear-gradient(-60deg,transparent 0 8.1px,#8e8e93 8.1px 12.124px);animation:gdeMaking 1.6s linear infinite;will-change:transform}
+@keyframes gdeMaking{from{transform:translateX(0)}to{transform:translateX(14px)}}
+@media (prefers-reduced-motion:reduce){.gde-progress li.now i:after{animation:none}}
+.gde-progress b{font-weight:500;font-size:.8rem;color:var(--muted,#8e8e93)}
+.gde-progress li.done b,.gde-progress li.now b{color:var(--text,#f2f2f3)}
+.gde-progress span{font-size:.72rem;color:var(--muted,#8e8e93)}
+.gde-order-ship{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line,#242427);color:var(--muted,#8e8e93);font-size:.85rem;line-height:1.55}
+.gde-order-ship a{color:var(--text,#f2f2f3);text-decoration:underline;text-underline-offset:3px;word-break:break-all}
 .gde-empty{color:var(--muted,#8e8e93)}
 .gde-alerts{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
 .gde-alerts .button{width:auto;min-width:200px;margin:0}
@@ -153,6 +168,7 @@
   .gde-account-grid{grid-template-columns:1fr}
   .gde-card{padding:28px 22px}
   .gde-order{padding:22px 18px}
+  .gde-progress{gap:6px}.gde-progress b{font-size:.7rem}.gde-progress span{font-size:.64rem}
   .gde-order-item{grid-template-columns:72px 1fr;gap:14px}
   .gde-order-item .thumb-img{width:72px}
   .gde-order-item>b{grid-column:2}
@@ -219,3 +235,7 @@
 .gde-auth-other span{font-size:.82rem;color:var(--muted,#a3a3a8);text-align:center}
 .gde-auth-other .button{width:100%}
 @media(max-width:760px){.gde-signup-panel>p.gde-signup-sub.offer{display:block;font-size:.8rem;margin-bottom:16px}}
+/* Rounded boxes on the account page (user, Dec 2), same 10px as the collector status box */
+.gde-order,.gde-card,.gde-acct-empty{border-radius:10px}
+.gde-order-ship,.gde-status,.gde-order-item .thumb-img,.gde-field input,.ref-link input{border-radius:8px}
+.gde-order-item .thumb-img{overflow:hidden}

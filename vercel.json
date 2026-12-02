@@ -503,5 +503,16 @@
       "destination": "https://www.gdecollectibles.com/:path*",
       "statusCode": 301
     }
+  ],
+  "headers": [
+    {
+      "source": "/card/(.*)\\.vcf",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/vcard; charset=utf-8"
+        }
+      ]
+    }
   ]
 }

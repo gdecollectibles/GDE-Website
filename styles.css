@@ -662,7 +662,7 @@ body.side-cart-locked{overflow:hidden}
 .collectors-how .about-steps{text-align:left;max-width:640px;width:100%}
 .collector-status{width:100%;max-width:640px;margin-top:20px;padding:34px 30px;border:1px solid var(--line);border-radius:10px;text-align:center;display:grid;justify-items:center;gap:6px}
 .collector-status[hidden]{display:none}
-.collector-status h3{margin:0 0 4px}
+.collector-status h3{margin:0 0 4px;word-spacing:.14em}
 .collector-status p:not(.eyebrow){color:var(--muted);margin:6px 0 14px;max-width:460px}
 .collector-status.in-account{max-width:none;margin:0}
 .collector-pips{display:flex;gap:10px;margin:8px 0 2px}

@@ -435,8 +435,9 @@ function orderEmail(order, { guns = {} } = {}) {
     ${label("What happens next")}
     <table role="presentation" cellpadding="0" cellspacing="0">
     ${step("I", "We review your order", "We check your order and your FFL dealer's details. If anything is missing, we'll reach out to you.")}
-    ${step("II", "Your gun ships", `Orders paid by card usually ship within 2 to 5 business days, fully insured, to your FFL dealer. We'll let you know when ${many ? "they're" : "it's"} on the way.`)}
-    ${step("III", "Pick it up at your dealer", `Your dealer completes the transfer with you, including the background check, and hands you your ${many ? "guns" : "gun"}.`)}
+    ${step("II", `We make your ${many ? "guns" : "gun"}`, `Your ${many ? "guns are" : "gun is"} engraved and finished for you, which usually takes 2 to 4 weeks. While ${many ? "they're" : "it's"} being made, feel free to reach out anytime for a status update.`)}
+    ${step("III", `Your ${many ? "guns ship" : "gun ships"}`, `When ${many ? "they're" : "it's"} ready, we ship ${many ? "them" : "it"} fully insured to your FFL dealer and email you your order number and tracking number.`)}
+    ${step("IV", "Pick it up at your dealer", `Your dealer completes the transfer with you, including the background check, and hands you your ${many ? "guns" : "gun"}.`)}
     </table>
   </td></tr>
   ${order.account ? `<tr><td align="center" style="padding:10px 52px 30px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${GOLD}" style="background-color:${GOLD}">
@@ -473,10 +474,138 @@ Total paid: ${usd(total)}${paidWith ? `\nPaid with ${paidWith}` : ""}
 ${ffl.length ? `\nSHIPS TO YOUR FFL DEALER\n${ffl.join("\n")}\n` : ""}
 WHAT HAPPENS NEXT
 I. We review your order: we check your order and your FFL dealer's details. If anything is missing, we'll reach out to you.
-II. Your gun ships: orders paid by card usually ship within 2 to 5 business days, fully insured, to your FFL dealer. We'll let you know when ${many ? "they're" : "it's"} on the way.
-III. Pick it up at your dealer: your dealer completes the transfer with you, including the background check, and hands you your ${many ? "guns" : "gun"}.
+II. We make your ${many ? "guns" : "gun"}: ${many ? "they're" : "it's"} engraved and finished for you, which usually takes 2 to 4 weeks. While ${many ? "they're" : "it's"} being made, feel free to reach out anytime for a status update.
+III. Your ${many ? "guns ship" : "gun ships"}: when ${many ? "they're" : "it's"} ready, we ship ${many ? "them" : "it"} fully insured to your FFL dealer and email you your order number and tracking number.
+IV. Pick it up at your dealer: your dealer completes the transfer with you, including the background check, and hands you your ${many ? "guns" : "gun"}.
 ${order.account ? `\nFollow your order: ${SITE}/account\n` : ""}
 Questions about your order, your gun's number or your dealer? Just reply to this email, or reach us any way you like:
+- Call or text: 1-786-473-9020
+- WhatsApp: 1-786-473-9020
+- Email: info@gdecollectibles.com
+
+With gratitude,
+The GDE Collectibles family
+
+--
+Family owned · Gun Decor Emporium LLC · gdecollectibles.com
+You're getting this because you placed order ${order.invoice} on gdecollectibles.com.`;
+  return { subject, html, text };
+}
+
+// "Your gun has shipped" (user, Dec 2, 2026): sent once from orders@ when the owner marks the order shipped in the app
+// (_shipping.js). Same "Letter" design as the order confirmation. order.shipment: { carrierName, tracking, url }.
+function shippedEmail(order, { guns = {} } = {}) {
+  const f = order.form || {}, s = order.shipment || {};
+  const first = String(f.firstName || "").trim();
+  const name = escHtml(first) || "there";
+  const test = order.environment === "sandbox";
+  const items = (order.items || []).map((i) => ({ ...i, gun: guns[i.listing] || null }));
+  const many = items.length > 1;
+  const subject = `${test ? "[Test] " : ""}Your GDE Collectibles ${many ? "guns have" : "gun has"} shipped (order ${order.invoice})`;
+  const ffl = [f.fflBusiness, [f.fflAddress, f.fflAddress2].filter(Boolean).join(", "),
+    [f.fflCity, [f.fflState, f.fflZip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].map((x) => String(x || "").trim()).filter(Boolean);
+
+  const GOLD = "#a9864a", INK = "#2b2a27", SOFT = "#55524b", MUTED = "#8a857a", LINE = "#e3dccd";
+  const SERIF = "Georgia,'Times New Roman',serif";
+  const p = (x) => `<p style="margin:0 0 18px;font-family:${SERIF};font-size:17px;line-height:1.7;color:${INK}">${x}</p>`;
+  const label = (x) => `<p style="margin:0 0 16px;font-family:${SERIF};font-size:11px;line-height:1;letter-spacing:.3em;text-transform:uppercase;color:${GOLD}">${x}</p>`;
+  const box = (inner) => `<div style="border:1px solid #d4ccbd;background-color:#fbf9f4;padding:24px 24px 18px">${inner}</div>`;
+  const row = (l, v, strong) => `<tr><td style="padding:7px 0;font-family:${SERIF};font-size:14px;line-height:1.5;color:${SOFT}">${l}</td>
+      <td align="right" style="padding:7px 0;font-family:${SERIF};font-size:${strong ? 16 : 14}px;line-height:1.5;color:${INK};${strong ? "font-weight:700;letter-spacing:.04em;word-break:break-all;" : "white-space:nowrap;"}">${v}</td></tr>`;
+  const step = (n, title, x) => `<tr><td valign="top" style="padding:0 14px 16px 0;font-family:Gloock,${SERIF};font-size:20px;line-height:1.2;color:${GOLD}">${n}</td>
+      <td style="padding:0 0 16px"><p style="margin:0 0 4px;font-family:${SERIF};font-size:12px;font-weight:700;line-height:1.4;letter-spacing:.16em;text-transform:uppercase;color:${INK}">${title}</p>
+      <p style="margin:0;font-family:${SERIF};font-size:15px;line-height:1.6;color:${SOFT}">${x}</p></td></tr>`;
+  const button = (href, text) => `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${GOLD}" style="background-color:${GOLD}">
+    <a class="btn" href="${escHtml(href)}" style="display:inline-block;padding:16px 28px;white-space:nowrap;background-color:${GOLD};border:1px solid ${GOLD};font-family:Georgia,serif;font-size:12px;font-weight:700;line-height:12px;letter-spacing:.2em;text-transform:uppercase;color:#ffffff;text-decoration:none">${text}</a></td></tr></table>`;
+  const contact = (l, href, value) => `<tr><td style="padding:9px 0;border-bottom:1px solid ${LINE};font-family:${SERIF};font-size:11px;line-height:1.5;letter-spacing:.16em;text-transform:uppercase;color:${MUTED}">${l}</td>
+      <td align="right" style="padding:9px 0;border-bottom:1px solid ${LINE};font-family:${SERIF};font-size:15px;line-height:1.5"><a href="${href}" style="color:${INK};text-decoration:none">${value}</a></td></tr>`;
+
+  const itemHtml = items.map((i, n) => {
+    const g = i.gun;
+    const photo = g?.photos?.[0] ? `${SITE}/${String(g.photos[0]).replace(/^\//, "")}` : "";
+    const facts = g ? [g.model, g.caliber, g.finish].filter(Boolean) : [];
+    const pageUrl = `${SITE}/gun/${encodeURIComponent(i.listing || "")}`;
+    return `${photo ? `<a href="${pageUrl}"><img src="${escHtml(photo)}" width="476" alt="${escHtml(i.name)}" style="display:block;width:100%;max-width:476px;height:auto;border:0;margin:${n ? "22px" : "0"} 0 14px"></a>` : n ? `<div style="height:14px"></div>` : ""}
+    <p style="margin:0;font-family:Gloock,${SERIF};font-size:21px;line-height:1.3;color:${INK}">${escHtml(i.name)}</p>
+    ${facts.length ? `<p style="margin:6px 0 6px;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${facts.map(escHtml).join(" · ")}</p>` : ""}`;
+  }).join("\n");
+
+  const html = `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only">
+<title>${escHtml(subject)}</title>
+<style>@media (max-width:620px){.wrap{padding:0!important} .card{border-radius:0!important} .pad{padding-left:24px!important;padding-right:24px!important} .btn{padding:16px 18px!important;letter-spacing:.14em!important}}</style>
+</head><body style="margin:0;padding:0;background:#ffffff">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff"><tr><td class="wrap" align="center" style="padding:32px 12px">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f7f4ed" style="width:100%;max-width:600px;background-color:#f7f4ed;border:1px solid #d4ccbd;border-radius:4px">
+<tr><td style="padding:10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE}">
+  <tr><td align="center" style="padding:40px 40px 6px"><img src="${SITE}/assets/email/welcome-logo-gold.png" width="170" alt="GDE Collectibles" style="display:block;width:170px;height:auto;border:0"></td></tr>
+  <tr><td class="pad" style="padding:20px 52px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 26px"><tr><td style="border-top:1px solid ${GOLD};width:45%"></td><td align="center" style="font-family:${SERIF};font-size:12px;line-height:1;color:${GOLD};padding:0 10px;white-space:nowrap">&#9670;</td><td style="border-top:1px solid ${GOLD};width:45%"></td></tr></table>
+    ${test ? `<p style="margin:0 0 18px;padding:10px 14px;border:1px dashed ${GOLD};font-family:${SERIF};font-size:13px;line-height:1.5;color:${SOFT}">This is a test order. No real payment was taken.</p>` : ""}
+    <p style="margin:0 0 6px;font-family:${SERIF};font-size:11px;line-height:1;letter-spacing:.3em;text-transform:uppercase;color:${GOLD}">On its way</p>
+    <p style="margin:0 0 24px;font-family:Gloock,${SERIF};font-size:30px;line-height:1.25;color:${INK}">Your ${many ? "guns have" : "gun has"} shipped.</p>
+    ${p(`Dear ${name},`)}
+    ${p(`Your ${many ? "guns are" : "gun is"} finished and on ${many ? "their" : "its"} way to your FFL dealer, fully insured. Thank you for your patience while we made ${many ? "them" : "it"} for you. We hope you love ${many ? "them" : "it"} as much as we enjoyed making ${many ? "them" : "it"}.`)}
+  </td></tr>
+  <tr><td class="pad" style="padding:6px 52px 4px">${box(`
+    ${label("Tracking")}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px">
+    ${row("Order", escHtml(order.invoice))}
+    ${row("Carrier", escHtml(s.carrierName || ""))}
+    ${row("Tracking number", escHtml(s.tracking || ""), true)}
+    </table>
+    ${s.url ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:2px 0 10px">${button(s.url, "Track your package")}</td></tr></table>` : ""}`)}</td></tr>
+  <tr><td class="pad" style="padding:18px 52px 4px">${box(`
+    ${label("What's in the box")}
+    ${itemHtml}`)}</td></tr>
+  ${ffl.length ? `<tr><td class="pad" style="padding:18px 52px 4px">${box(`
+    ${label("Shipped to your FFL dealer")}
+    <p style="margin:0 0 6px;font-family:${SERIF};font-size:15px;line-height:1.6;color:${INK}">${ffl.map(escHtml).join("<br>")}</p>`)}</td></tr>` : ""}
+  <tr><td class="pad" style="padding:30px 52px 4px">
+    ${label("What happens next")}
+    <table role="presentation" cellpadding="0" cellspacing="0">
+    ${step("I", "Your dealer receives it", `Most packages arrive within a few business days. Your dealer will usually let you know when it's in, or you can follow it with the tracking number above.`)}
+    ${step("II", "Pick it up at your dealer", `Your dealer completes the transfer with you, including the background check, and hands you your ${many ? "guns" : "gun"}.`)}
+    </table>
+  </td></tr>
+  ${order.account ? `<tr><td align="center" style="padding:10px 52px 30px">${button(`${SITE}/account`, "Follow your order")}</td></tr>` : ""}
+  <tr><td class="pad" style="padding:${order.account ? 0 : 14}px 52px 0">
+    ${p("Questions about your shipment or your dealer? Just reply to this email, or reach us any way you like:")}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;border-top:1px solid ${LINE}">
+    ${contact("Call or text", "tel:+17864739020", "1-786-473-9020")}
+    ${contact("WhatsApp", "https://wa.me/17864739020", "1-786-473-9020")}
+    ${contact("Email", "mailto:info@gdecollectibles.com", "info@gdecollectibles.com")}
+    </table>
+    <p style="margin:0 0 4px;font-family:${SERIF};font-size:17px;font-style:italic;line-height:1.7;color:${INK}">With gratitude,</p>
+    <img src="${SITE}/assets/email/welcome-signature.png" width="140" alt="RP" style="display:block;width:140px;height:auto;border:0;margin:4px 0">
+    <p style="margin:0 0 36px;font-family:${SERIF};font-size:15px;line-height:1.6;color:${SOFT}">The GDE Collectibles family</p>
+  </td></tr>
+  <tr><td class="pad" style="padding:20px 52px 30px;border-top:1px solid ${LINE};font-family:${SERIF};font-size:12px;line-height:1.6;color:${MUTED}">
+    Family owned · Gun Decor Emporium LLC · <a href="${SITE}" style="color:${MUTED}">gdecollectibles.com</a><br>
+    You're getting this because you placed order ${escHtml(order.invoice)} on gdecollectibles.com.</td></tr>
+</table></td></tr>
+</table>
+</td></tr></table></body></html>`;
+
+  const text = `${test ? "TEST ORDER: no real payment was taken.\n\n" : ""}Your ${many ? "guns have" : "gun has"} shipped.
+
+Dear ${first || "there"},
+
+Your ${many ? "guns are" : "gun is"} finished and on ${many ? "their" : "its"} way to your FFL dealer, fully insured. Thank you for your patience while we made ${many ? "them" : "it"} for you. We hope you love ${many ? "them" : "it"} as much as we enjoyed making ${many ? "them" : "it"}.
+
+TRACKING
+Order: ${order.invoice}
+Carrier: ${s.carrierName || ""}
+Tracking number: ${s.tracking || ""}${s.url ? `\nTrack your package: ${s.url}` : ""}
+
+WHAT'S IN THE BOX
+${items.map((i) => `- ${i.name}`).join("\n")}
+${ffl.length ? `\nSHIPPED TO YOUR FFL DEALER\n${ffl.join("\n")}\n` : ""}
+WHAT HAPPENS NEXT
+I. Your dealer receives it: most packages arrive within a few business days. Your dealer will usually let you know when it's in, or you can follow it with the tracking number above.
+II. Pick it up at your dealer: your dealer completes the transfer with you, including the background check, and hands you your ${many ? "guns" : "gun"}.
+${order.account ? `\nFollow your order: ${SITE}/account\n` : ""}
+Questions about your shipment or your dealer? Just reply to this email, or reach us any way you like:
 - Call or text: 1-786-473-9020
 - WhatsApp: 1-786-473-9020
 - Email: info@gdecollectibles.com
@@ -515,4 +644,21 @@ async function sendOrderConfirmation(to, order) {
   }
 }
 
-module.exports = { configured, send, sendCode, welcomeEmail, sendWelcome, customerEmail, saleEndEmail, sendBatch, orderEmail, sendOrderConfirmation };
+// The shipped email (shippedEmail), from orders@; throws when Resend refuses it (_shipping.js keeps the error).
+async function sendShippedEmail(to, order) {
+  if (!configured()) throw new Error("RESEND_API_KEY is not set in Vercel.");
+  const email = shippedEmail(order, { guns: siteGuns() });
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `shipped-${order.invoice}` },
+    body: JSON.stringify({ from: ORDERS_FROM(), to: [to], reply_to: REPLY_TO(), ...email })
+  });
+  if (!response.ok) {
+    const why = await response.text().catch(() => "");
+    console.error("Resend shipped", response.status, why.slice(0, 300));
+    throw new Error(`Resend refused the shipped email (${response.status}).`);
+  }
+}
+
+module.exports = { configured, send, sendCode, welcomeEmail, sendWelcome, customerEmail, saleEndEmail, sendBatch, orderEmail, sendOrderConfirmation,
+  shippedEmail, sendShippedEmail };

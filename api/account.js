@@ -48,6 +48,7 @@ const ffcode = require("./_ffcode");
 const promo = require("./_promo");
 const welcomeOffer = require("./_welcome");
 const referral = require("./_referral");
+const shipping = require("./_shipping");
 const mail = require("./_mail");
 const { CONSENT, getSubscriber, saveSubscriber, unsubPage, unsubOneClick } = require("./_subscribers");
 const crypto = require("node:crypto");
@@ -63,7 +64,7 @@ const STATUS = {
   not_paid: "Not paid",
   payment_error: "Payment didn't go through",
   declined: "Card declined",
-  paid: "Paid: preparing your FFL transfer",
+  paid: "Paid: we're making your gun", // then Shipped, then Delivered to your dealer (_shipping.js progressOf)
   voided: "Cancelled",
   refunded: "Refunded"
 };
@@ -168,11 +169,15 @@ async function verifyGoogle(credential) {
 // The part of an order a customer may see: no address, phone, birth date or card details.
 function publicOrder(order) {
   const f = order.form || {};
+  const progress = shipping.progressOf(order);
   return {
     invoice: order.invoice,
     createdAt: order.createdAt,
     status: order.status,
-    statusText: STATUS[order.status] || "Received",
+    statusText: progress?.statusText || STATUS[order.status] || "Received",
+    stage: progress?.stage || null,
+    shipment: progress?.shipment || null,
+    deliveredAt: progress?.deliveredAt || null,
     amount: order.amount,
     items: (order.items || []).map((i) => ({ listing: i.listing, name: i.name, price: i.price })),
     ffl: f.fflBusiness ? { business: f.fflBusiness } : null,
