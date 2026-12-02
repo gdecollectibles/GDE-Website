@@ -3,6 +3,7 @@
 //   GET  /api/admin?action=ping      is everything set up?
 //   POST /api/admin?action=catalog   the app sends prices and sold-out flags: { listings: { <listing>: { price, soldOut } } }
 //   GET  /api/admin?action=orders    every saved checkout; recent unpaid or paid ones are first checked against Authorize.net
+//   POST /api/admin?action=demo-order  { email, listing? }: a paid TEST order on that account, to try shipping (Dec 2)
 //   POST /api/admin?action=delete-order  { invoice }: removes one saved order (test orders); the payment itself is untouched
 //   POST /api/admin?action=order-ship  { invoice, carrier: ups|fedex|usps, tracking }: saves the shipment and emails the buyer
 //        "Your gun has shipped" once (_shipping.js); later calls only correct the tracking. { order, emailed, alreadyEmailed?, error? }
@@ -433,6 +434,27 @@ module.exports = async function handler(request, response) {
         if (error.status) return response.status(error.status).json({ error: error.message });
         throw error;
       }
+    }
+    // Demo order (user, Dec 2, 2026): a paid TEST order on someone's account (the owner's), so the account page, the app's
+    // Shipping panel and the shipped email can be tried for real. environment "sandbox": the payment check skips it, the
+    // app shows it as "test" and leaves it out of revenue, and collector status doesn't count it. Remove with delete-order.
+    if (action === "demo-order" && request.method === "POST") {
+      const body = await readBody(request);
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return response.status(400).json({ error: "Give the account's email." });
+      const products = JSON.parse(fs.readFileSync(path.join(process.cwd(), "codex-inventory.json"), "utf8")).products;
+      const listing = products[body.listing] ? body.listing : "blue-scroll-engraved";
+      const price = Number(String(products[listing].price).replace(/[$,]/g, "")) || 0;
+      const now = new Date().toISOString();
+      const order = {
+        invoice: `GDE-${Date.now().toString().slice(-10)}`, createdAt: now, status: "paid", environment: "sandbox", demo: true,
+        amount: price, items: [{ listing, name: products[listing].name, price }], account: email,
+        form: { firstName: String(body.firstName || "Demo").slice(0, 60), lastName: String(body.lastName || "Buyer").slice(0, 60), email,
+          fflBusiness: "Demo Firearms LLC (test order)", fflCity: "Miami", fflState: "FL", notes: "Demo order for the owner to try shipping. Not a real sale." },
+        payment: { transId: "DEMO", status: "demo", amount: price, card: "Visa XXXX4242", at: now, name: "Demo order" }
+      };
+      await store.saveOrder(order, true);
+      return response.status(200).json({ ok: true, order });
     }
     if (action === "delete-order" && request.method === "POST") {
       const invoice = String((await readBody(request)).invoice || "");
