@@ -110,9 +110,8 @@ function welcomeEmail(firstName, { subscribed = false, unsubUrl = "", account = 
     ${listOnly
       ? perk("I", "Your own account", `${link(`${SITE}/account`, "Create a free account")} to follow every order, from payment until your gun ships to your FFL dealer.`)
       : perk("I", "Follow your orders", "Every order you place shows in your account, from payment until your gun ships to your FFL dealer.")}
-    ${perk("II", "Collectors Club", "Your third gun puts you in the Collectors Club: 5% off every gun after it. At five guns you join the Legacy Club: 10% off, plus a code that gives your friends and family 5% off.")}
-    ${perk("III", "Piece Unique", `Want something one of a kind? ${link(`${SITE}/piece-unique`, "Tell us your idea")} and we'll design it with you.`)}
-    ${perk("IV", "New collections first", news)}
+    ${perk("II", "Piece Unique", `Want something one of a kind? ${link(`${SITE}/piece-unique`, "Tell us your idea")} and we'll design it with you.`)}
+    ${perk("III", "New collections first", news)}
     </table></div></td></tr>
   <tr><td class="pad" style="padding:28px 52px 0">
     ${p(`Every gun is made to order and ships to the licensed FFL dealer of your choice. Shipping and insurance are included. ${usOnlyHtml()}`)}
@@ -152,7 +151,6 @@ We're a family-owned shop, and every gun we make is a limited, numbered piece. B
 ${listOnly
   ? `- Your own account: create a free account to follow every order, from payment until your gun ships to your FFL dealer: ${SITE}/account`
   : "- Follow your orders: every order you place shows in your account, from payment until your gun ships to your FFL dealer."}
-- Collectors Club: your third gun puts you in the Collectors Club, 5% off every gun after it. At five guns you join the Legacy Club: 10% off, plus a code that gives your friends and family 5% off.
 - Piece Unique: want something one of a kind? Tell us your idea and we'll design it with you: ${SITE}/piece-unique
 - New collections first: ${newsText}
 

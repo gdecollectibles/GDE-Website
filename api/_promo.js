@@ -1,12 +1,11 @@
 // Discount codes GDE makes itself in the inventory app (user, Nov 17, 2026: "how do I set up discount codes"), for a
-// newsletter, a show, or one buyer. Different from the friends and family codes Legacy members make (_ffcode.js) and
-// the personal welcome codes every new sign-up gets (_welcome.js).
+// newsletter, a show, or one buyer. Different from the personal welcome codes every new sign-up gets (_welcome.js).
 // Rules:
 //   - a percent off (1 to 90) or a dollar amount off the order (spread over its guns by price)
 //   - optional start and end, to the minute (user, Nov 17: "add time limits to the codes"), and optional number of uses
-//   - never combined with a club discount or a friends and family code: a club member gets whichever saves more
+//   - one discount per order: never combined with a welcome code
 //   - GDE can turn a code off and back on and change its times; a code name is never reused, not even after it's off
-// A use is an order that carries the code and is paid, or still waiting for payment (same as _ffcode.js); unpaid
+// A use is an order that carries the code and is paid, or still waiting for payment (same as _welcome.js); unpaid
 // ones stop counting once the app marks them not paid. Test (sandbox) orders only count while the site takes test payments.
 // Stored next to the orders (see _store.js):
 //   gde:promo:<CODE>  { code, kind: percent|amount, value, startsAt, endsAt (ISO times or null), maxUses (or null), note,
@@ -101,8 +100,6 @@ function cleanNew(b) {
 
 async function createPromo(b) {
   const record = { ...cleanNew(b), createdAt: new Date().toISOString(), active: true };
-  // A Legacy member's friends and family code with the same name (even a cleared one) would clash at checkout.
-  if (await store.cmd("EXISTS", `gde:ffcode:${record.code}`)) fail("A Legacy Club member already uses that code. Try another one.", 409);
   // SET NX: a code name is never handed out twice (a deleted code that buyers used keeps its name taken).
   if (!(await store.cmd("SET", `gde:promo:${record.code}`, JSON.stringify(record), "NX"))) {
     fail((await getPromo(record.code))?.deleted ? "That code was deleted after orders used it, so its name can't be used again. Try another one." : "That code already exists. Try another one.", 409);

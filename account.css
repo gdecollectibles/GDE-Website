@@ -235,7 +235,7 @@
 .gde-auth-other span{font-size:.82rem;color:var(--muted,#a3a3a8);text-align:center}
 .gde-auth-other .button{width:100%}
 @media(max-width:760px){.gde-signup-panel>p.gde-signup-sub.offer{display:block;font-size:.8rem;margin-bottom:16px}}
-/* Rounded boxes on the account page (user, Dec 2), same 10px as the collector status box */
+/* Rounded boxes on the account page (user, Dec 2) */
 .gde-order,.gde-card,.gde-acct-empty{border-radius:10px}
-.gde-order-ship,.gde-status,.gde-order-item .thumb-img,.gde-field input,.ref-link input{border-radius:8px}
+.gde-order-ship,.gde-status,.gde-order-item .thumb-img,.gde-field input{border-radius:8px}
 .gde-order-item .thumb-img{overflow:hidden}

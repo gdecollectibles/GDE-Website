@@ -16,12 +16,6 @@
 //   GET  /api/admin?action=blocked     messages the spam guard caught (_formguard.js keep), newest first, + counts by reason
 //   POST /api/admin?action=delete-blocked  { id }: removes one of them (deleted from the app's Spam list)
 //   GET  /api/admin?action=cart-adds   guns added to carts (api/account.js?action=cart), newest first, the last 1000
-// Collector credit (guns bought outside the website, see _credits.js):
-//   GET  /api/admin?action=credit-requests          every request (without file contents) and every account's credited guns
-//   GET  /api/admin?action=credit-file&id=<id>&n=<n> one proof file: { name, type, size, data (base64) }
-//   POST /api/admin?action=credit-decide  { id, decision: approved|declined, guns, note }
-//   POST /api/admin?action=credit-add     { email, guns, note }: guns added by hand (bought in person, checked by GDE)
-//   POST /api/admin?action=credit-remove  { email, entry }: takes one credit back (its request, if any, goes back to pending)
 // Customer emails (user, Nov 15; the app's CRM tab writes them, the Resend key stays here):
 //   POST /api/admin?action=send-email  { subject, body, buttonText?, buttonLink?, address, test?,
 //                                        recipients: [{ email, firstName }] (100 at most per call) }
@@ -37,8 +31,6 @@
 //        Accounts get the account version (existing); people only on the list get the list version, which is a
 //        marketing email: it needs GDE's mailing address and carries an Unsubscribe link + one-click header.
 //        Skipped: already welcomed, unsubscribed, or no account and not on the list.
-// Friends and family codes (_ffcode.js):
-//   POST /api/admin?action=ffcode-reset   { email }: clears a Legacy Club member's code so they can make a new one
 // GDE's own discount codes (_promo.js, user Nov 17):
 //   GET  /api/admin?action=promo-list     every code with its uses, paid orders, sales and what buyers saved
 //   POST /api/admin?action=promo-create   { code, kind: percent|amount, value, startsAt?, endsAt? (ISO times), maxUses?, note? }
@@ -52,9 +44,6 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const store = require("./_store");
-const credits = require("./_credits");
-const { collectorStatus } = require("./_collector");
-const ffcode = require("./_ffcode");
 const promo = require("./_promo");
 const welcomeOffer = require("./_welcome");
 const mail = require("./_mail");
@@ -269,45 +258,6 @@ module.exports = async function handler(request, response) {
         ...[0, 1, 2, 3].map((n) => ["DEL", `gde:msgfile:${id}:${n}`])]);
       return response.status(200).json({ ok: true, removed: removed > 0 });
     }
-    if (action === "credit-requests" && request.method === "GET") {
-      const [requests, credited, orders] = await Promise.all([credits.listRequests(), credits.listCredits(), store.listOrders()]);
-      // Each requester's standing now, so the app can show what approving would do.
-      const emails = [...new Set([...requests.map((r) => r.email), ...credited.map((c) => c.email)])];
-      const status = {};
-      for (const email of emails) status[email] = await collectorStatus(email, orders);
-      return response.status(200).json({ requests, credits: credited, status, where: credits.WHERE });
-    }
-    if (action === "credit-file" && request.method === "GET") {
-      const q = new URL(request.url, "http://x").searchParams;
-      const file = await credits.getFile(q.get("id"), q.get("n"));
-      return file ? response.status(200).json(file) : response.status(404).json({ error: "No such file." });
-    }
-    if (action === "credit-decide" && request.method === "POST") {
-      const body = await readBody(request);
-      const guns = Math.round(Number(body.guns) || 0);
-      if (!(guns >= 0 && guns <= 50)) return response.status(400).json({ error: "Guns to add: a number from 0 to 50." });
-      try {
-        return response.status(200).json({ ok: true, request: await credits.decide(String(body.id || ""), body.decision, guns, body.note) });
-      } catch (error) {
-        if (error.status) return response.status(error.status).json({ error: error.message });
-        throw error;
-      }
-    }
-    if (action === "credit-add" && request.method === "POST") {
-      const body = await readBody(request);
-      const email = credits.norm(body.email), guns = Math.round(Number(body.guns));
-      if (!/^\S+@\S+\.\S{2,}$/.test(email)) return response.status(400).json({ error: "Enter the email the customer signs in with." });
-      if (!(guns >= 1 && guns <= 50)) return response.status(400).json({ error: "Guns to add: a number from 1 to 50." });
-      const { credit } = await credits.addCredit(email, guns, body.note || "Added by GDE", "app");
-      return response.status(200).json({ ok: true, credit });
-    }
-    if (action === "credit-remove" && request.method === "POST") {
-      const body = await readBody(request);
-      const entry = await credits.removeCredit(body.email, String(body.entry || ""));
-      if (!entry) return response.status(404).json({ error: "That credit isn't there any more." });
-      if (/^CR-/.test(entry.source)) await credits.reopen(entry.source);
-      return response.status(200).json({ ok: true, removed: entry });
-    }
     if (action === "send-email" && request.method === "POST") {
       const b = await readBody(request);
       const address = String(b.address || "").trim();
@@ -404,10 +354,6 @@ module.exports = async function handler(request, response) {
       return response.status(200).json({ sent, failed, excluded: [...exclude] });
     }
 
-    if (action === "ffcode-reset" && request.method === "POST") {
-      const code = await ffcode.clearCode((await readBody(request)).email);
-      return code ? response.status(200).json({ ok: true, cleared: code }) : response.status(404).json({ error: "That account has no code." });
-    }
     if (action === "promo-list" && request.method === "GET") {
       return response.status(200).json({ codes: await promo.listPromos(), environment: authorizeSetup().environment });
     }
@@ -437,7 +383,7 @@ module.exports = async function handler(request, response) {
     }
     // Demo order (user, Dec 2, 2026): a paid TEST order on someone's account (the owner's), so the account page, the app's
     // Shipping panel and the shipped email can be tried for real. environment "sandbox": the payment check skips it, the
-    // app shows it as "test" and leaves it out of revenue, and collector status doesn't count it. Remove with delete-order.
+    // app shows it as "test" and leaves it out of revenue. Remove with delete-order.
     if (action === "demo-order" && request.method === "POST") {
       const body = await readBody(request);
       const email = String(body.email || "").trim().toLowerCase();

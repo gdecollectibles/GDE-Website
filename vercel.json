@@ -26,6 +26,16 @@
       "permanent": true
     },
     {
+      "source": "/collectors",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/collector-request",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/gun/the-capital",
       "destination": "/gun/the-capitol",
       "permanent": true

@@ -4,7 +4,7 @@
 //   - good for 30 days from the sign-up, once, on their first purchase only (no paid order with their email yet)
 //   - only with the email it was given to (typed at checkout, or the signed-in account), so it can't be passed around
 //   - one per email, ever; people who signed up before the offer existed don't get one
-//   - one discount per order: a club member (guns credited from outside the site) gets whichever saves more
+//   - one discount per order
 // It goes out in the welcome email (_mail.js) and shows on the account page; signed-in buyers get it filled in at checkout.
 // A use is an order that carries the code and is paid, or still waiting for payment (same as the other codes).
 // Stored next to the orders (see _store.js):
@@ -72,7 +72,7 @@ async function giveOffer(email, via, orders) {
   let code = null;
   for (let i = 0; i < 6 && !code; i++) {
     const candidate = "WELCOME-" + Array.from(crypto.randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join("");
-    if (await store.cmd("EXISTS", `gde:promo:${candidate}`) || await store.cmd("EXISTS", `gde:ffcode:${candidate}`)) continue;
+    if (await store.cmd("EXISTS", `gde:promo:${candidate}`)) continue;
     if (await store.cmd("SET", `gde:welcome:${candidate}`, "{}", "NX")) code = candidate;
   }
   if (!code) { await store.cmd("DEL", `gde:welcomeowner:${email}`); return null; }

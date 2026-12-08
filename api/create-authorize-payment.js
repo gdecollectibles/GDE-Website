@@ -2,11 +2,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const store = require("./_store");
 const { readSession } = require("./_session");
-const { collectorStatus, discounted } = require("./_collector");
-const ffcode = require("./_ffcode");
 const promo = require("./_promo");
 const welcomeOffer = require("./_welcome");
-const referral = require("./_referral");
 
 const AUTHORIZE_ENDPOINTS = {
   sandbox: "https://apitest.authorize.net/xml/v1/request.api",
@@ -145,40 +142,23 @@ module.exports = async function handler(request, response) {
       return response.status(400).json({ error: "No valid cart items were provided." });
     }
 
-    // Collector clubs (see _collector.js): 3+ guns bought 5% off, 5+ guns 10% off, on every gun, when signed in.
+    // The collector clubs (3+ guns 5% off, 5+ guns 10% off), their friends and family codes and the share links that
+    // counted toward them were removed (user, Dec 8, 2026). The only discounts left are GDE's own codes (_promo.js) and
+    // the welcome codes (_welcome.js), one per order.
     const session = readSession(request);
-    let collector = null;
-    if (session) {
-      try { collector = await collectorStatus(session.email); } catch (error) { console.error(error); }
-    }
-    const isCollector = !!collector?.collector;
     const listPrices = cart.map(id => priceNumber(inventory[id].price));
     const sum = (prices) => Math.round(prices.reduce((s, p) => s + p, 0) * 100) / 100;
-    // One discount per order, never two added up:
-    //   - GDE's own codes (_promo.js) and the welcome codes (_welcome.js): a club member gets whichever saves more
-    //   - a friends and family code (5%, _ffcode.js) only when the buyer has no club discount of their own
-    let code = null, promoCode = null;
-    let unitPrices = isCollector ? listPrices.map(p => discounted(p, collector.percent)) : listPrices;
+    let promoCode = null;
+    let unitPrices = listPrices;
     if (body.code) {
       const orders = await store.listOrders();
       const promoCheck = (await promo.checkPromo(body.code, orders))
         || (await welcomeOffer.checkWelcome(body.code, [session?.email, body.customer?.email || "-"], orders));
-      if (promoCheck && !promoCheck.ok) return response.status(400).json({ error: promoCheck.error });
-      if (promoCheck) {
-        const withCode = promo.applyTo(listPrices, promoCheck);
-        if (sum(withCode) <= 0) return response.status(400).json({ error: "That code is worth more than this order. Please call us at 1-786-473-9020." });
-        if (sum(withCode) < sum(unitPrices)) { promoCode = promoCheck; unitPrices = withCode; }
-      } else if (!isCollector) {
-        code = await ffcode.checkCode(body.code, session?.email, orders);
-        if (!code.ok) return response.status(400).json({ error: code.error });
-        unitPrices = listPrices.map(p => discounted(p, code.percent));
-      }
-    }
-    // A friend's share link (_referral.js): no discount, but the guns also count toward the link owner's club.
-    // A link that's unknown or the buyer's own is simply ignored.
-    let ref = null;
-    if (body.ref) {
-      try { ref = await referral.ownerOf(body.ref, session?.email, body.customer?.email); } catch (error) { console.error(error); }
+      if (!promoCheck) return response.status(400).json({ error: "That code isn't valid." });
+      if (!promoCheck.ok) return response.status(400).json({ error: promoCheck.error });
+      const withCode = promo.applyTo(listPrices, promoCheck);
+      if (sum(withCode) <= 0) return response.status(400).json({ error: "That code is worth more than this order. Please call us at 1-786-473-9020." });
+      if (sum(withCode) < sum(unitPrices)) { promoCode = promoCheck; unitPrices = withCode; }
     }
     const items = cart.map((id, i) => ({ id, product: inventory[id], listPrice: listPrices[i], unitPrice: unitPrices[i] }));
     const amount = sum(unitPrices);
@@ -186,9 +166,7 @@ module.exports = async function handler(request, response) {
     const discount = promoCode
       ? { type: promoCode.welcome ? "welcome" : "promo", name: promoCode.welcome ? `Welcome code ${promoCode.code}` : `Code ${promoCode.code}`, code: promoCode.code, kind: promoCode.kind, value: promoCode.value,
           ...(promoCode.kind === "percent" ? { percent: promoCode.value } : {}), label: promoCode.label, amount: savedAmount }
-      : isCollector
-      ? { type: collector.tier, name: collector.tierName, percent: collector.percent, amount: savedAmount, guns: collector.guns }
-      : code ? { type: "ffcode", name: `Friends and family code ${code.code}`, code: code.code, owner: code.owner, percent: code.percent, amount: savedAmount } : null;
+      : null;
     if (!Number.isFinite(amount) || amount <= 0) {
       return response.status(400).json({ error: "The cart total could not be calculated." });
     }
@@ -209,9 +187,7 @@ module.exports = async function handler(request, response) {
       amount,
       items: items.map(item => ({ listing: item.id, name: item.product.name, price: item.unitPrice, ...(discount ? { listPrice: item.listPrice } : {}) })),
       ...(discount ? { discount } : {}),
-      ...(code ? { ffCode: code.code } : {}),
       ...(promoCode ? { promoCode: promoCode.code } : {}),
-      ...(ref ? { referredBy: ref.owner, ref: ref.code } : {}),
       ...(session ? { account: session.email } : {}),
       form: cleanForm(customer)
     };

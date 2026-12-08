@@ -6,16 +6,15 @@
 //   POST /api/account?action=login        { email, password }
 //   POST /api/account?action=reset        { email }: emails a password-reset code (same answer whether or not the account exists)
 //   POST /api/account?action=reset-finish { email, code, password }: new password, signs in
-//   GET  /api/account?action=me        the signed-in customer, their orders, collector status and whether they get emails
+//   GET  /api/account?action=me        the signed-in customer, their orders and whether they get emails
 //   POST /api/account?action=logout
 //   POST /api/account?action=lookup     { email, invoice }: one order, for people who don't sign in with Google
 //   POST /api/account?action=subscribe  { email, firstName?, source }: joins the email list (new collections, deals)
 //   POST /api/account?action=unsubscribe  signed in: leaves the email list
 //   POST /api/account?action=decline      signed in: "no thanks" to the list question asked after the first sign-in
-//   POST /api/account?action=ffcode-create { code }: a Legacy Club member makes their friends and family code (_ffcode.js)
 //   GET  /api/account?action=code-check&code=<code>  checkout asks whether a code is good: GDE's own discount codes
-//        (_promo.js) or a friends and family code. { type: promo|ffcode, code, kind: percent|amount, value, label }.
-//        ffcode-check is the old name, kept for pages still open from before Nov 17. &email= the email typed at
+//        (_promo.js). { type: promo|welcome, code, kind: percent|amount, value, label }. (The collector clubs' friends and
+//        family codes were removed Dec 8, 2026.) ffcode-check is an old name, kept for old open pages. &email= the email typed at
 //        checkout, for welcome codes (_welcome.js), which only work with the email they were sent to (type welcome).
 // Welcome offer (_welcome.js, Nov 17): a new account (google, verify) or email-list join (subscribe) gets a personal
 // $100 code in the welcome email; "me" returns it as welcomeOffer.
@@ -35,7 +34,7 @@
 //                             google, register and subscribe take the visit's landing for it, see signupSource) }
 //   gde:subscribers         sorted set of emails, by last change (the inventory app pulls them through /api/admin)
 //   gde:pw:<email>          { salt, hash, createdAt, updatedAt }: the password of an email + password account (scrypt).
-//                           Only made after the emailed code proves the email is theirs, so orders and club discounts
+//                           Only made after the emailed code proves the email is theirs, so orders and discount codes
 //                           tied to an email can't be claimed by someone else.
 //   gde:code:<purpose>:<email>  { codeHash, tries, ...pending sign-up (salt + hash of the password) }: the emailed code, 15 minutes
 //   gde:rl:<what>:<ip>      short-lived counters against abuse
@@ -43,11 +42,8 @@
 // GDE_SESSION_SECRET, or a key derived from GDE_ADMIN_KEY when that isn't set (see _session.js).
 const store = require("./_store");
 const { COOKIE, SESSION_DAYS, secret, makeSession, readSession } = require("./_session");
-const { collectorStatus } = require("./_collector");
-const ffcode = require("./_ffcode");
 const promo = require("./_promo");
 const welcomeOffer = require("./_welcome");
-const referral = require("./_referral");
 const shipping = require("./_shipping");
 const mail = require("./_mail");
 const { CONSENT, getSubscriber, saveSubscriber, unsubPage, unsubOneClick } = require("./_subscribers");
@@ -410,14 +406,10 @@ module.exports = async function handler(request, response) {
       const user = readSession(request);
       if (!user) return response.status(200).json({ user: null });
       const [all, sub] = await Promise.all([store.listOrders(), getSubscriber(user.email)]);
-      const collector = await collectorStatus(user.email, all);
       return response.status(200).json({
         user: { email: user.email, name: user.name, picture: user.picture },
         orders: ordersFor(user.email, all),
-        collector,
-        ffCode: collector.tier === "legacy" ? await ffcode.codeFor(user.email, all) : null,
         welcomeOffer: await welcomeOffer.offerFor(user.email, all),
-        referral: await referral.linkOf(user.email, collector),
         subscribed: sub?.status === "subscribed",
         listStatus: sub?.status || "none"
       });
@@ -445,14 +437,7 @@ module.exports = async function handler(request, response) {
       return response.status(200).json({ ok: true });
     }
 
-    if (action === "ffcode-create" && post) {
-      const user = readSession(request);
-      if (!user) return response.status(401).json({ error: "Please sign in first." });
-      if (!(await allowed(request, "ffcode", 20))) return response.status(429).json({ error: "Too many tries. Please wait a while." });
-      return response.status(200).json({ ok: true, ffCode: await ffcode.createCode(user.email, (await readBody(request)).code) });
-    }
-
-    // One box at checkout for both kinds: GDE's own codes (_promo.js) first, then friends and family codes.
+    // The checkout's code box: GDE's own codes (_promo.js) and the welcome codes (_welcome.js).
     if ((action === "code-check" || action === "ffcode-check") && !post) {
       if (!(await allowed(request, "ffcheck", 30))) return response.status(429).json({ error: "Too many tries. Please wait a while." });
       const user = readSession(request);
@@ -465,9 +450,7 @@ module.exports = async function handler(request, response) {
         return response.status(p.ok ? 200 : 404).json(p.ok ? { ok: true, type: p.welcome ? "welcome" : "promo", code: p.code, endsAt: p.endsAt || null, kind: p.kind, value: p.value, label: p.label,
           ...(p.kind === "percent" ? { percent: p.value } : {}) } : { error: p.error });
       }
-      const result = await ffcode.checkCode(wanted, user?.email, orders);
-      return response.status(result.ok ? 200 : 404).json(result.ok ? { ok: true, type: "ffcode", code: result.code, kind: "percent", value: result.percent,
-        percent: result.percent, label: `${result.percent}% off`, usesLeft: result.usesLeft } : { error: result.error });
+      return response.status(404).json({ error: "That code isn't valid." });
     }
 
     if (action === "logout" && post) {

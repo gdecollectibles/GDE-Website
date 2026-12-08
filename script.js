@@ -495,15 +495,8 @@ const addToCart = (itemKey, track = true) => {
   } catch {}
   return cart.includes(itemKey);
 };
-// Share links (user, Nov 12): ?ref=<CODE> on any page is kept for 30 days and sent with the next checkout, so the
-// guns count toward the friend who shared it (api/_referral.js). No discount. Dropped after a purchase.
-(() => {
-  const ref = new URLSearchParams(location.search).get("ref");
-  if (ref && /^[A-Za-z2-9]{8}$/.test(ref)) { try { localStorage.setItem("gdeRef", JSON.stringify({ code: ref.toUpperCase(), at: Date.now() })); } catch {} }
-})();
-function currentRef() {
-  try { const r = JSON.parse(localStorage.getItem("gdeRef")); return r && Date.now() - r.at < 30 * 864e5 ? r.code : undefined; } catch { return undefined; }
-}
+// Share links (?ref=, for the collector clubs) were removed with the clubs (user, Dec 8, 2026); clear any saved one.
+try { localStorage.removeItem("gdeRef"); } catch {}
 const incomingCart = new URLSearchParams(location.search).get("cart");
 if (incomingCart) {
   const validIncoming = incomingCart.split(",").map(renamed).filter(item => isBuyable(products[item]));
@@ -540,10 +533,8 @@ document.querySelectorAll(".site-nav").forEach(nav => {
   if (!nav.querySelector('a[href="/piece-unique"]')) nav.insertAdjacentHTML("beforeend", '<a href="/piece-unique">Piece Unique</a>');
   const uniqueNavLink = nav.querySelector('a[href="/piece-unique"]');
   uniqueNavLink.classList.toggle("active", document.body.classList.contains("unique-page"));
-  // Collectors page (user, Nov 12): collector tiers. Every page gets it, first on the right of the logo (user, Nov 12).
-  if (!nav.querySelector('a[href="/collectors"]')) nav.insertAdjacentHTML("beforeend", '<a href="/collectors">Collectors</a>');
-  const collectorsLink = nav.querySelector('a[href="/collectors"]');
-  collectorsLink.classList.toggle("active", document.body.classList.contains("collectors-page"));
+  // Collectors page and its clubs removed (user, Dec 8, 2026); drop the link from pages that still have it written in.
+  nav.querySelectorAll('a[href="/collectors"]').forEach(link => link.remove());
   // Marketplaces menu (GunBroker, Guns International) removed (user, Nov 12).
   // Socials as icons (user, Nov 12): Instagram and Facebook sit after Contact, before the account icon. YouTube dropped (user, Nov 13).
   // X dropped from the header; Instagram is a solid glyph. Each viewBox is cropped to its glyph so both fill the same box.
@@ -564,9 +555,9 @@ document.querySelectorAll(".site-nav").forEach(nav => {
   if (!nav.querySelector('a[href="/about"]')) nav.insertAdjacentHTML("beforeend", '<a href="/about">About</a>');
   const aboutLink = nav.querySelector('a[href="/about"]');
   aboutLink.classList.toggle("active", document.body.classList.contains("about-page"));
-  // Left of the logo: Home, Collections, Gallery. Right: Collectors, Piece Unique (moved right, user Nov 13), About, Contact,
+  // Left of the logo: Home, Collections, Gallery. Right: Piece Unique (moved right, user Nov 13), About, Contact,
   // social icons, then the account icon (added by gde-account.js just before the cart) and the cart (user, Nov 12).
-  [homeLink, collectionsMenu, galleryLink, collectorsLink, uniqueNavLink, aboutLink, contactLink, socialsMenu, headerAction].forEach(item => {
+  [homeLink, collectionsMenu, galleryLink, uniqueNavLink, aboutLink, contactLink, socialsMenu, headerAction].forEach(item => {
     if (item) nav.appendChild(item);
   });
 });
@@ -595,7 +586,6 @@ document.querySelectorAll(".site-footer").forEach(footer => {
       <a href="/">Home</a>
       <a href="/collections">Collections</a>
       <a href="/gallery">Gallery</a>
-      <a href="/collectors">Collectors</a>
       <a href="/piece-unique">Piece Unique</a>
       <a href="/about">About</a>
       <a href="/cart">Cart</a>
@@ -990,46 +980,28 @@ if (document.querySelector("#checkoutSummaryItems")) {
   if (queryProduct && products[queryProduct]) addToCart(queryProduct, false);
   renderCheckoutSummary();
 }
-// Collector clubs (3+ guns bought: Collectors Club, 5% off; 5+: Legacy Club, 10% off), on every gun.
-// gde-account.js sets window.gdeCollector from the signed-in
-// account; the payment API works the discount out again on its own, rounding each gun to the cent the same way.
-// The code in the checkout box (window.gdeFFCode, set by gde-account.js) is GDE's own discount code (type "promo",
-// percent or dollars off; a club member gets whichever saves more) or a friends and family code (5%, only when there
-// is no club discount). Never two discounts at once. api/_promo.js works it out again the same way.
-function collectorTotal(prices) {
+// The discount code in the checkout box (window.gdeFFCode, set by gde-account.js): GDE's own discount code (type
+// "promo", percent or dollars off) or the buyer's welcome code (type "welcome"). One per order. The payment API works
+// it out again on its own, rounding each gun to the cent the same way. (The collector clubs, 5% and 10% off, and their
+// friends and family codes were removed, user Dec 8, 2026.)
+function codeTotal(prices) {
   if (!prices.length) return null;
-  const club = window.gdeCollector?.collector ? window.gdeCollector : null;
   const code = window.gdeFFCode || null;
+  if (!code) return null;
   const cents = (n) => Math.round(n * 100) / 100;
   const list = prices.reduce((sum, price) => sum + price, 0);
   const pct = (p) => cents(prices.reduce((sum, price) => sum + Math.round(price * (100 - p)) / 100, 0));
-  const options = [];
-  if (club) options.push({ name: club.tierName, label: `${club.percent}% off`, total: pct(club.percent), code: false });
-  if (code && (code.type === "promo" || code.type === "welcome" || !club)) {
-    const total = code.kind === "amount" ? cents(list - Math.min(code.value, list)) : pct(code.value ?? code.percent);
-    options.push({ name: `Code ${code.code}`, label: code.label || `${code.value ?? code.percent}% off`, total, code: true });
-  }
-  if (!options.length) return null;
-  const best = options.reduce((a, b) => (b.total < a.total ? b : a));
-  return { ...best, list, off: cents(list - best.total) };
+  const total = code.kind === "amount" ? cents(list - Math.min(code.value, list)) : pct(code.value ?? code.percent);
+  return { name: `Code ${code.code}`, label: code.label || `${code.value ?? code.percent}% off`, total, code: true, list, off: cents(list - total) };
 }
-function renderCollectorRow(pay) {
+function renderDiscountRow(pay) {
   const priceRow = document.querySelector("#summaryPrice")?.closest(".summary-price");
   if (!priceRow) return;
   let row = document.querySelector("#summaryCollector");
-  const c = window.gdeCollector;
   if (pay) {
     if (!row) { row = document.createElement("div"); row.id = "summaryCollector"; row.className = "summary-collector"; priceRow.before(row); }
     row.innerHTML = `<dt>${pay.name} (${pay.label})</dt><dd>&minus;$${pay.off.toLocaleString("en-US", { maximumFractionDigits: 2 })}</dd>`;
   } else row?.remove();
-  window.gdeCodeNote?.(pay);
-  // Signed out: a quiet reminder that collectors sign in to get their discount.
-  let hint = document.querySelector("#summaryCollectorHint");
-  if (c === null && !hint) {
-    hint = document.createElement("p"); hint.id = "summaryCollectorHint"; hint.className = "summary-collector-hint";
-    hint.innerHTML = 'Collectors Club or Legacy Club member? <a href="/account?next=checkout">Sign in</a> for your discount. <a href="/collectors">What is this?</a>';
-    priceRow.closest("dl").after(hint);
-  } else if (c !== null) hint?.remove();
 }
 function renderCheckoutSummary() {
   const summary = document.querySelector("#checkoutSummaryItems");
@@ -1038,9 +1010,9 @@ function renderCheckoutSummary() {
   if (cart.length) {
     summary.innerHTML=cart.map(item=>{const p=products[item];return `<div class="checkout-summary-item"><div class="mini-image ${p.image}"${productImageStyle(p)}></div><div><h2>${p.name}</h2><p>${p.platform} · ${p.finish}</p><strong>${p.price}</strong></div></div>`}).join("");
     const listTotal = cart.reduce((sum,item)=>sum+priceNumber(products[item].price),0);
-    const pay = collectorTotal(cart.map(item => priceNumber(products[item].price)));
+    const pay = codeTotal(cart.map(item => priceNumber(products[item].price)));
     setText("#summaryPrice",`$${(pay ? pay.total : listTotal).toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
-    renderCollectorRow(pay);
+    renderDiscountRow(pay);
   } else {
     summary.innerHTML='<div class="checkout-empty"><p>No collections selected.</p><a class="text-link" href="/collections">Browse collections &rarr;</a></div>';
   }
@@ -1070,7 +1042,7 @@ async function startAuthorizeCheckout({button, status, cart, customer, resetText
     const response = await fetch("/api/create-authorize-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cart, customer, embedded, code: window.gdeFFCode?.code || undefined, ref: currentRef() })
+      body: JSON.stringify({ cart, customer, embedded, code: window.gdeFFCode?.code || undefined })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.token || !result.paymentUrl) throw new Error(result.error || "Unable to start Authorize.net checkout.");

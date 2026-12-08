@@ -2,10 +2,9 @@
 // - an "Account" link in the menu and an "Email alerts" link in the footer
 // - the email-list popup: once, a little after the age check, never on checkout or payment pages,
 //   and not again for 30 days once closed (or ever, once joined)
-// - on account.html: Google sign-in, the customer's orders, collector status, order lookup by email + order number,
-//   email alerts on/off
-// - collector clubs (3+ guns bought: Collectors Club, 5% off; 5+: Legacy Club, 10% off; see api/_collector.js): the discount on checkout, the visitor's own
-//   progress on collectors.html
+// - on account.html: Google sign-in, the customer's orders, order lookup by email + order number, email alerts on/off
+// - the discount code box on checkout
+// (The collector clubs, their status box, friends and family codes and share links were removed, user Dec 8, 2026.)
 // Talks to /api/account (api/account.js).
 (() => {
   const API = "/api/account";
@@ -14,7 +13,7 @@
   const NO_POPUP = ["/checkout", "/payment-success", "/payment-cancel", "/cart", "/account", "/iframe-communicator"];
 
   const css = document.createElement("link");
-  css.rel = "stylesheet"; css.href = "account.css?v=20261202round";
+  css.rel = "stylesheet"; css.href = "account.css?v=20261208noclub";
   document.head.append(css);
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -123,7 +122,7 @@
 
   // ---- log in / create account, shared by the popup and the account page (user, Nov 15): email + password or
   // Google, with "Create an account" underneath. A new email + password account is only made once the 6-digit code
-  // emailed to it is entered (api/account.js), so nobody can take over someone else's orders or club discount.
+  // emailed to it is entered (api/account.js), so nobody can take over someone else's orders.
   // Creating an account has an "Email me..." box (user, Nov 15; unticked = account only, no promotional email); the
   // choice is saved with the account (subscribe or decline), and the inventory app files it as email consent.
   // opts: { config, source, onSignedIn(user, created, list), headings: { <view>: fn } (optional, title per view),
@@ -284,7 +283,7 @@
       <p class="eyebrow">${w ? "Welcome gift" : "The collector list"}</p>
       ${gift}
       <h2 id="gdeSignupTitle">${me.user ? "First look at new collections" : w ? `Save ${giftMoney(w.amount)} on your first purchase` : "Create your account"}</h2>
-      <p class="gde-signup-sub">${me.user ? "New editions, limited releases and collector offers." : "First look at new editions, limited releases and collector offers, plus your orders and collector status in one place."}</p>
+      <p class="gde-signup-sub">${me.user ? "New editions, limited releases and collector offers." : "First look at new editions, limited releases and collector offers, plus your orders in one place."}</p>
       ${body}
       <p class="gde-fine">We never share your email. <a href="/privacy">Privacy</a></p>
       ${me.subscribed ? "" : `<button class="gde-signup-later" type="button">No thanks</button>`}
@@ -319,7 +318,7 @@
         try {
           if (yes) await joinList(); else await api("decline", {});
           finish(yes ? { eyebrow: "You're on the list", title: "Thank you", text: await giftDone("You'll hear about the next collection first."), account: true }
-            : { eyebrow: "You're logged in", title: "Welcome back", text: "Your orders and collector status are in your account.", account: true });
+            : { eyebrow: "You're logged in", title: "Welcome back", text: "Your orders are in your account.", account: true });
         } catch (error) {
           panel.querySelectorAll("[data-join]").forEach((x) => (x.disabled = false));
           msg.className = "gde-msg error"; msg.textContent = error.message;
@@ -351,7 +350,7 @@
         code: heading("Check your email"), reset: heading("Reset your password") },
       onSignedIn: async (user, created, list) => {
         if (list.chosen) {
-          const text = `${list.subscribed ? "You'll hear about the next collection first. " : ""}Your orders and collector status are in your account.`;
+          const text = `${list.subscribed ? "You'll hear about the next collection first. " : ""}Your orders are in your account.`;
           return finish({ eyebrow: created ? "Your account is ready" : "You're signed in", title: "Thank you", account: true,
             text: created ? await giftDone(text) : text });
         }
@@ -359,7 +358,7 @@
         try { status = (await api("me")).listStatus || "none"; } catch {}
         if (status === "subscribed") store.set("gdeSubscribed", "1");
         if (status === "none") return askList();
-        finish({ eyebrow: "You're logged in", title: "Welcome back", text: "Your orders and collector status are in your account.", account: true });
+        finish({ eyebrow: "You're logged in", title: "Welcome back", text: "Your orders are in your account.", account: true });
       }
     });
   }
@@ -385,35 +384,7 @@
   }
   maybeAutoOpen();
 
-  // ---- collector status
-  // One bar per gun up to the next tier (or as many as owned, once at the top); a gap marks where Collector starts.
-  const pips = (st) => {
-    const total = Math.max(st.next ? st.next.guns : 5, st.guns);
-    return `<div class="collector-pips" aria-hidden="true">${Array.from({ length: total }, (_, i) =>
-      `<span class="${i < st.guns ? "on" : ""}${i === 3 ? " tier-start" : ""}"></span>`).join("")}</div>`;
-  };
-  const guns = (n) => (n === 1 ? "one more gun" : `${n} more guns`);
-  // The status box: on collectors.html and in the account page.
-  function collectorBox(st, signedIn) {
-    if (!signedIn) {
-      return `<p class="eyebrow">Your status</p><h3>Sign in to see where you stand</h3>
-        <p>Your collector status follows the email you sign in with. Guns already bought with that email count.</p>
-        <a class="button" href="/account?next=collectors">Sign In</a>`;
-    }
-    const nextLine = st.next ? ` Buy ${guns(st.next.toGo)} to join the ${st.next.name}, with ${st.next.percent}% off every purchase after that.` : "";
-    if (st.collector) {
-      return `<p class="eyebrow">Your status</p><h3>You're in the ${st.tierName}</h3>${pips(st)}
-        <p>${st.guns} guns${st.referred ? `, ${st.referred} of them bought by friends through your link` : ""}. You get ${st.percent}% off every purchase, taken off at checkout while you're signed in.${nextLine}</p>
-        <a class="button" href="/collections">Browse Collections</a>`;
-    }
-    return `<p class="eyebrow">Your status</p><h3>${st.guns} of ${st.next.guns} guns</h3>${pips(st)}
-      <p>${st.referred ? `${st.referred} of your guns ${st.referred === 1 ? "was" : "were"} bought by friends through your link. ` : ""}${guns(st.next.toGo).replace(/^o/, "O")} and you join the ${st.next.name}, with ${st.next.percent}% off every purchase after that.${st.guns >= 1 ? " Friends who buy through your link count too." : ""}</p>
-      <a class="button" href="/collections">Browse Collections</a>`;
-  }
-  window.gdeCollectorBox = collectorBox;
-
-  // ---- discount code at checkout: GDE's own codes (api/_promo.js; a club member gets whichever saves more) or a
-  // friends and family code (api/_ffcode.js; 5% off, only for buyers with no club discount of their own), or the
+  // ---- discount code at checkout: GDE's own codes (api/_promo.js) or the
   // buyer's welcome code (api/_welcome.js; filled in for a signed-in buyer who has one, unless they removed it).
   // Kept for the visit in sessionStorage; the payment API checks it again before taking the payment.
   function codeBox(me) {
@@ -429,14 +400,11 @@
       draw();
       if (typeof renderCheckoutSummary === "function") renderCheckoutSummary();
     };
-    const club = me.collector?.collector ? me.collector : null;
     function draw() {
       const c = window.gdeFFCode;
-      const clubNote = club ? `<p class="ff-note">Your ${esc(club.tierName)} discount is applied. A discount code only replaces it if the code saves you more.</p>` : "";
       box.innerHTML = c
-        ? `<p class="ff-applied"><span>Code <b>${esc(c.code)}</b> applied${c.label ? ` (${esc(c.label)})` : ""}</span><button type="button" class="gde-link-button" id="ffRemove">Remove</button></p>
-           <p class="ff-note" id="ffBest" hidden></p>`
-        : `${clubNote}<details class="ff-enter"><summary>Have a discount code?</summary>
+        ? `<p class="ff-applied"><span>Code <b>${esc(c.code)}</b> applied${c.label ? ` (${esc(c.label)})` : ""}</span><button type="button" class="gde-link-button" id="ffRemove">Remove</button></p>`
+        : `<details class="ff-enter"><summary>Have a discount code?</summary>
             <div class="ff-row"><label class="gde-sr" for="ffCodeInput">Discount code</label><input id="ffCodeInput" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="Code"><button type="button" class="button button-small" id="ffApply">Apply</button></div>
             <p class="gde-msg" id="ffMsg" aria-live="polite"></p></details>`;
       box.querySelector("#ffRemove")?.addEventListener("click", () => {
@@ -454,23 +422,14 @@
           const r = await fetch(`${API}?action=code-check&code=${encodeURIComponent(code)}${email ? `&email=${encodeURIComponent(email)}` : ""}`, { credentials: "same-origin" });
           const result = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(result.error || "That code isn't valid.");
-          if (result.type === "ffcode" && club) throw new Error(`Friends and family codes are for buyers who aren't in a club. Your ${club.tierName} discount is already applied.`);
           apply({ type: result.type, code: result.code, kind: result.kind, value: result.value, percent: result.percent, label: result.label });
         } catch (error) { msg.className = "gde-msg error"; msg.textContent = error.message; }
       };
       box.querySelector("#ffApply")?.addEventListener("click", go);
       input?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
     }
-    // Called by the order summary (script.js) with what the buyer pays: says so when the club discount beats the code.
-    window.gdeCodeNote = (pay) => {
-      const note = box.querySelector("#ffBest");
-      if (!note) return;
-      const clubWins = !!(club && window.gdeFFCode && pay && !pay.code);
-      note.hidden = !clubWins;
-      note.textContent = clubWins ? `Your ${club.tierName} discount saves you more than this code, so that's the one used.` : "";
-    };
-    // A friends and family code saved earlier doesn't apply to a club member; GDE's own codes and welcome codes do.
-    window.gdeFFCode = club && !["promo", "welcome"].includes(saved?.type) ? null : saved;
+    // Only GDE's own codes and welcome codes still work (an old friends and family code saved this visit is dropped).
+    window.gdeFFCode = ["promo", "welcome"].includes(saved?.type) ? saved : null;
     // A signed-in buyer's own welcome code goes in by itself (they can remove it).
     const w = me.welcomeOffer;
     let removed = false;
@@ -481,8 +440,7 @@
     draw();
   }
 
-  const statusBox = document.querySelector("#collectorStatus");
-  if (page === "/checkout" || statusBox) {
+  if (page === "/checkout") {
     (async () => {
       let me = { user: null }, ready = false;
       try {
@@ -490,14 +448,8 @@
         ready = config.ready;
         if (ready) me = await api("me");
       } catch {}
-      // null = signed out (checkout offers to sign in); undefined = accounts not working, so nothing is shown.
-      window.gdeCollector = me.user ? me.collector : ready ? null : undefined;
-      if (page === "/checkout" && ready) codeBox(me);
+      if (ready) codeBox(me);
       if (typeof renderCheckoutSummary === "function") renderCheckoutSummary();
-      if (statusBox && ready) {
-        statusBox.innerHTML = collectorBox(me.collector, !!me.user);
-        statusBox.hidden = false;
-      }
     })();
   }
 
@@ -609,7 +561,7 @@
     root.innerHTML = `<div class="gde-acct">
         <header class="gde-acct-top">
           <div class="gde-avatar" aria-hidden="true">${u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : ""}<span>${initial}</span></div>
-          <p class="eyebrow">${data.collector?.tierName || "Collector account"}</p>
+          <p class="eyebrow">Collector account</p>
           <h1>${first ? `Welcome, ${esc(first)}` : "Welcome"}</h1>
           <p class="gde-acct-email">${esc(u.email)}<span aria-hidden="true">·</span><button class="gde-link-button" id="gdeSignOut" type="button">Sign out</button></p>
         </header>
@@ -620,23 +572,6 @@
             <div class="ff-code-show"><strong>${esc(data.welcomeOffer.code)}</strong></div>
             <p class="gde-note">Good until ${esc(new Date(data.welcomeOffer.endsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }))}, once, with ${esc(u.email)}.</p>
           </div>
-        </section>` : ""}
-        ${data.collector ? `<section class="gde-acct-section">
-          <h2 class="gde-acct-label">Collector status</h2>
-          <div class="collector-status in-account">${collectorBox(data.collector, true)}</div>
-          <p class="gde-acct-more"><a href="/collectors">How collector status works</a></p>
-        </section>` : ""}
-        ${data.referral ? `<section class="gde-acct-section">
-          <h2 class="gde-acct-label">Share your link</h2>
-          <div class="ref-share">
-            <p>When a friend buys a gun through your link, it counts toward your club too. The link gives them no discount; it's how we know they came from you.</p>
-            <div class="ref-link"><input id="refLink" readonly value="${esc(data.referral.link)}" aria-label="Your share link"><button class="button button-small" type="button" id="refCopy">Copy Link</button></div>
-            <p class="gde-note">${data.referral.guns ? `${data.referral.guns} gun${data.referral.guns === 1 ? "" : "s"} bought through your link so far.` : "No guns bought through your link yet."}</p>
-          </div>
-        </section>` : ""}
-        ${data.collector?.tier === "legacy" ? `<section class="gde-acct-section">
-          <h2 class="gde-acct-label">Friends and family code</h2>
-          <div class="ff-code" id="ffCode">${ffCodeHtml(data.ffCode)}</div>
         </section>` : ""}
         <section class="gde-acct-section">
           <h2 class="gde-acct-label">Your orders</h2>
@@ -684,46 +619,7 @@
       } catch (error) { e.currentTarget.disabled = false; msg.className = "gde-msg error"; msg.textContent = error.message; }
     });
     bindLookup();
-    bindFFCode();
-    root.querySelector("#refCopy")?.addEventListener("click", async (e) => {
-      const input = root.querySelector("#refLink");
-      try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand?.("copy"); }
-      e.target.textContent = "Copied";
-    });
     if (data.listStatus === "none") askToJoin(data.user);
-  }
-
-  // Legacy Club: make the friends and family code once, then see it and how many of its 10 uses are left.
-  function ffCodeHtml(c) {
-    if (!c) {
-      return `<p>As a Legacy Club member you get your own code for friends and family: they get 5% off their order with it, up to 10 orders. Choose it once.</p>
-        <form class="ff-make" id="ffMake" novalidate><label class="gde-sr" for="ffWanted">Your code</label>
-          <input id="ffWanted" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="e.g. SMITHFAMILY">
-          <button class="button" type="submit">Create My Code</button></form>
-        <p class="gde-note">4 to 20 letters or numbers. It can't be changed afterwards.</p>
-        <p class="gde-msg" id="ffMakeMsg" aria-live="polite"></p>`;
-    }
-    const out = c.usesLeft <= 0;
-    return `<div class="ff-code-show"><strong>${esc(c.code)}</strong>${out ? "" : `<button class="gde-link-button" type="button" id="ffCopy">Copy</button>`}</div>
-      <p>${out ? `All ${c.limit} uses are used. <a href="/contact">Contact us</a> and we'll set you up with a new code.`
-        : `${c.usesLeft} of ${c.limit} uses left. Share it with friends and family: they get ${c.percent}% off their order.`}</p>`;
-  }
-  function bindFFCode() {
-    root.querySelector("#ffCopy")?.addEventListener("click", async (e) => {
-      try { await navigator.clipboard.writeText(root.querySelector(".ff-code-show strong").textContent); e.target.textContent = "Copied"; } catch {}
-    });
-    const form = root.querySelector("#ffMake");
-    if (!form) return;
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const msg = root.querySelector("#ffMakeMsg"), button = form.querySelector("button");
-      button.disabled = true; msg.className = "gde-msg"; msg.textContent = "Creating...";
-      try {
-        const { ffCode } = await api("ffcode-create", { code: form.code.value });
-        root.querySelector("#ffCode").innerHTML = ffCodeHtml(ffCode);
-        bindFFCode();
-      } catch (error) { button.disabled = false; msg.className = "gde-msg error"; msg.textContent = error.message; }
-    });
   }
 
   // Right after signing up (first Google sign-in): join the collector list? Asked once; either answer is saved.
