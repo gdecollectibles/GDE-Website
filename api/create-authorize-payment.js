@@ -17,12 +17,14 @@ function readInventory() {
 // The listings with the prices and sold-out flags the inventory app last sent (the built-in ones if it never has).
 async function liveInventory() {
   const inventory = readInventory();
+  // Sold on the site itself counts even if the app never sent the flag (user, Dec 13, 2026).
+  for (const p of Object.values(inventory)) p.soldOut = String(p.availability || "").includes("Sold");
   let catalog = null;
   try { catalog = await store.getCatalog(); } catch (error) { console.error(error); }
   for (const [id, live] of Object.entries(catalog?.listings || {})) {
     if (!inventory[id]) continue;
     if (Number.isFinite(live.price) && live.price > 0) inventory[id].price = `$${live.price.toLocaleString("en-US")}`;
-    inventory[id].soldOut = !!live.soldOut;
+    inventory[id].soldOut = inventory[id].soldOut || !!live.soldOut;
   }
   return inventory;
 }

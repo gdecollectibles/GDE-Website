@@ -337,7 +337,7 @@ const products = {
     "finish": "Polished Stainless Steel with Scroll Engraving and Gold-Filled Skulls",
     "gripColor": "Black pearl swirl with gold screws",
     "price": "$3,000",
-    "availability": "Available",
+    "availability": "Sold Out",
     "image": "image-gold",
     "description": "Polished stainless Colt Government Model in .45 ACP with fine scroll engraving and gold-filled skulls and scroll panels on the slide. Gold hammer, trigger, grip bushings and sights.",
     "photos": [
@@ -385,12 +385,14 @@ const priceNumber = value => Number(value.replace(/[$,]/g,""));
 // Live prices and sold-out flags from the GDE inventory app (through /api/catalog). The last copy is kept for this
 // visit so pages open with it; the built-in prices above are used until one has arrived.
 const builtInAvailability = Object.fromEntries(Object.entries(products).map(([k, p]) => [k, p.availability]));
+// A listing whose own availability says Sold is sold out even when the live flag is missing or says otherwise (user, Dec 13, 2026).
+for (const p of Object.values(products)) p.soldOut = p.availability.includes("Sold");
 const applyLive = live => {
   for (const [k, l] of Object.entries(live?.listings || {})) {
     const p = products[k];
     if (!p) continue;
     if (Number.isFinite(l.price) && l.price > 0) p.price = `$${l.price.toLocaleString("en-US")}`;
-    p.soldOut = !!l.soldOut;
+    p.soldOut = !!l.soldOut || builtInAvailability[k].includes("Sold");
     p.availability = p.soldOut ? "Sold Out" : builtInAvailability[k];
   }
 };
