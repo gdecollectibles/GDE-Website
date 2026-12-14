@@ -98,7 +98,7 @@
   const showText = () => {
     const name = state.kind === "name", used = letters(typed()).length, over = used > max();
     $("#pzTextLabel").textContent = name ? "Type the name" : "Type the initials";
-    input.placeholder = name ? "e.g. Gabriel" : "e.g. GPB";
+    input.placeholder = name ? "e.g. GDE Collectibles" : "e.g. GDE";
     input.setAttribute("autocapitalize", name ? "words" : "characters");
     $("#pzCount").className = `pz-count${over ? " over" : ""}`;
     $("#pzCount").innerHTML = `<span>${over ? `Only ${max()} letters fit here. Please shorten it.` : name ? "Spelled exactly as you want it" : "Up to 3 capital letters"}</span><span>${used} of ${max()}</span>`;
