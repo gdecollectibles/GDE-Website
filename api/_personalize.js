@@ -57,7 +57,10 @@ function checkDesign(d) {
   if (initials ? !/^\p{Lu}{1,3}$/u.test(text) : !/^[\p{L}\p{M} .'’&-]+$/u.test(text)) return again;
 
   const italic = d.italic === true && ITALIC.includes(d.font);
-  const mm = Math.max(0, size(d.heightMm, 30, 10)), moved = size(d.moveMm, 120, 10);
+  const mm = Math.max(0, size(d.heightMm, 30, 10)), moved = size(d.moveMm, 120, 10), rise = size(d.riseMm, 15, 10);
+  // + = up in the photo: higher on the side, toward the gun's left side on the top
+  const way = [Math.abs(moved) < .5 ? "" : `${Math.abs(moved)} mm toward the ${moved > 0 ? "muzzle" : "grip"}`,
+    Math.abs(rise) < .1 ? "" : `${Math.abs(rise)} mm ${d.place === "left" ? (rise > 0 ? "higher" : "lower") : `toward the ${rise > 0 ? "left" : "right"} side of the gun`}`].filter(Boolean);
   const line = d.place === "barrel" && !gold ? 0 : Math.max(0, size(d.lineMm, 1, 100));
   const addOns = [{ label: initials ? "Initials engraving" : "Name engraving", price: PRICES[d.kind] }];
   if (gold) addOns.push({ label: "Gold letters", price: PRICES.gold[d.kind] });
@@ -72,7 +75,7 @@ function checkDesign(d) {
         ["Font", `${font[0]} (${font[1]})${italic ? ", ITALIC" : ""}`],
         ["Letters", gold ? "GOLD" : d.place === "barrel" ? "Silver (the barrel's own metal)" : "Same metal as the gun"],
         ["Height", mm ? `About ${mm} mm` : ""],
-        ["Position", Math.abs(moved) < .5 ? "Centered" : `About ${Math.abs(moved)} mm from center toward the ${moved > 0 ? "muzzle" : "grip"}`],
+        ["Position", way.length ? `From center: about ${way.join(", ")}` : "Centered"],
         ["Outline", line ? `${line} mm, ${(gold && gun.goldOutline) || gun.outline}` : "None"]
       ],
       addOns

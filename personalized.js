@@ -7,7 +7,7 @@
 //   Barrel: the engraving takes the place of the caliber text (user, Dec 14).
 //   The gun lies perfectly level and the preview opens on the full gun and stays there (user, Dec 14). Also his, Dec 14: more
 //   fonts, italic where the font has one, gold letters on every gun, and sliders
-//   for the size, the place along the slide and the outline (line, in mm).
+//   for the size, the place along the slide, the place up or down (rise) and the outline (line, in mm).
 // Numbers in GUNS are pixels on the 2400 x 1350 level photos; those, the bare-metal pictures and their x, y come from
 // ../personalized_metal.py. The choices are checked again in api/_personalize.js: change both together.
 (() => {
@@ -16,7 +16,8 @@
   const W = 2400, H = 1350;
 
   const CUT = { ink: [34, 35, 38], floor: [72, 74, 78], shine: .6 }; // engraving on the plain barrel
-  // at = the middle of the engraving, w x h = the room the normal size fills, most = the room the largest size may fill,
+  // at = the middle of the engraving, w x h = the room the normal size fills, most = the room the largest size may fill
+  // (it also limits how far the engraving moves up or down),
   // room = how far along the slide (photo x) the engraving may be moved.
   const GUNS = {
     "scroll-engraved-pearl": { name: "Scroll Engraved Pearl", note: "Polished steel",
@@ -71,7 +72,7 @@
 
   // ---- choices
   const wanted = new URLSearchParams(location.search).get("gun");
-  const state = { gun: Object.hasOwn(GUNS, wanted || "") ? wanted : "scroll-engraved-pearl", kind: "name", place: "left", font: "classic", italic: false, color: "steel", size: 1, move: 0, line: .2, close: false, texts: { name: "", initials: "" } };
+  const state = { gun: Object.hasOwn(GUNS, wanted || "") ? wanted : "scroll-engraved-pearl", kind: "name", place: "left", font: "classic", italic: false, color: "steel", size: 1, move: 0, rise: 0, line: .2, close: false, texts: { name: "", initials: "" } };
   const max = () => (state.kind === "initials" ? 3 : PLACES[state.place].max);
   const typed = () => state.texts[state.kind].replace(/\s+/g, " ").trim();
   const slanted = () => state.italic && !!FONTS[state.font].italic;
@@ -102,13 +103,18 @@
     $("#pzCount").className = `pz-count${over ? " over" : ""}`;
     $("#pzCount").innerHTML = `<span>${over ? `Only ${max()} letters fit here. Please shorten it.` : name ? "Spelled exactly as you want it" : "Up to 3 capital letters"}</span><span>${used} of ${max()}</span>`;
   };
-  let tall = 0, capped = false, shift = 0, free = 0; // mm: height of the engraving, how far it was moved (+ = toward the muzzle), room to move
+  let tall = 0, capped = false, shift = 0, free = 0, lift = 0, loose = 0; // mm: height of the engraving, how far it was moved (+ = toward the muzzle) and the room for it, the same up or down (+ = up in the photo; on the top that is the gun's left side)
   const plainBarrel = () => state.place === "barrel" && state.color !== "gold"; // dark letters on the barrel have no outline
   const showSize = () => {
     const note = (id, left, right) => { $(id).innerHTML = `<span>${left}</span><span>${right}</span>`; };
     note("#pzSizeNote", capped ? "The largest that fits here" : "Smaller or bigger", `About ${tall.toFixed(0)} mm tall`);
     $("#pzMove").disabled = free < 4;
-    note("#pzMoveNote", free < 4 ? "It fills the space. Make it smaller to move it." : "Left or right", free < 4 ? "" : Math.abs(shift) < .5 ? "Centered" : `${Math.abs(shift).toFixed(0)} mm toward the ${shift > 0 ? "front" : "back"}`);
+    note("#pzMoveNote", free < 4 ? "It fills the space. Make it smaller to move it." : "Drag to move it", free < 4 ? "" : Math.abs(shift) < .5 ? "Centered" : `${Math.abs(shift).toFixed(0)} mm toward the ${shift > 0 ? "front" : "back"}`);
+    const rear = state.place === "rear", stuck = loose < .4; // rear: the letters are turned, so up or down is side to side
+    $("#pzMoveLabel").textContent = rear ? "Position, forward or back" : "Position, left or right";
+    $("#pzRiseLabel").textContent = rear ? "Position, side to side" : "Position, up or down";
+    $("#pzRise").disabled = stuck;
+    note("#pzRiseNote", stuck ? "It fills the space. Make it smaller to move it." : "Drag to move it", stuck ? "" : Math.abs(lift) < .05 ? "Centered" : `${Math.abs(lift).toFixed(1)} mm ${rear ? `toward the ${lift > 0 ? "left" : "right"}` : lift > 0 ? "higher" : "lower"}`);
     $("#pzLine").disabled = plainBarrel();
     note("#pzLineNote", plainBarrel() ? "Only with gold letters on the barrel" : "Thinner or thicker", plainBarrel() ? "" : state.line ? `${state.line.toFixed(2).replace(/0$/, "")} mm` : "No outline");
   };
@@ -177,9 +183,12 @@
       // moved along the slide: from the middle up to either end of its room
       const half = (turn ? t.h : t.w) / 2 + Math.max(0, line - .2 * mm), [x, y] = spot.at;
       const back = Math.max(0, x - half - spot.room[0]), ahead = Math.max(0, spot.room[1] - half - x);
-      const dx = (back + ahead) / mm < 4 ? 0 : look.move < 0 ? look.move * back : look.move * ahead, box = { ...spot, at: [x + dx, y] };
+      const dx = (back + ahead) / mm < 4 ? 0 : look.move < 0 ? look.move * back : look.move * ahead;
+      // up or down, inside the height the largest size may fill; rear: to the right is the gun's right side, down in the photo
+      const spare = Math.max(0, (turn ? spot.most[0] - t.w : spot.most[1] - t.h) / 2 - Math.max(0, line - .2 * mm));
+      const dy = spare * 2 / mm < .4 ? 0 : (turn ? 1 : -1) * look.rise * spare, box = { ...spot, at: [x + dx, y + dy] };
       textWidth = t.w; tall = t.h / mm; capped = t.capped;
-      shift = (place === "left" ? -dx : dx) / mm; free = (back + ahead) / mm; // the muzzle is on the left in the side photo, on the right in the top photo
+      shift = (place === "left" ? -dx : dx) / mm; free = (back + ahead) / mm; lift = -dy / mm; loose = spare * 2 / mm; // the muzzle is on the left in the side photo, on the right in the top photo
       if (barrel) fx.drawImage(metal, ...box.metal);
       sx.globalCompositeOperation = "source-over"; sx.clearRect(0, 0, W, H);
       if (gold || !barrel) {
@@ -204,7 +213,7 @@
       fx.drawImage(scratch, 0, 0);
     };
   }
-  const look = () => ({ font: state.font, italic: slanted(), color: state.color, size: state.size, move: state.move, line: state.line });
+  const look = () => ({ font: state.font, italic: slanted(), color: state.color, size: state.size, move: state.move, rise: state.rise, line: state.line });
 
   // What part of the photo the close-up shows. Rear: turned, as you see it holding the gun.
   const closeUp = (place, aspect, small) => {
@@ -262,7 +271,7 @@
     if (!["gun", "kind", "place", "font", "color"].includes(name)) return;
     state[name] = value;
     if (name === "font") showFonts();
-    if (name === "place" || name === "kind") { state.move = 0; $("#pzMove").value = 0; } // a new place starts centered
+    if (name === "place" || name === "kind") { state.move = state.rise = 0; $("#pzMove").value = $("#pzRise").value = 0; } // a new place starts centered
     if (name === "kind") {
       if (!ORDER[value].includes(state.place)) state.place = "left";
       if (value === "initials" && state.font === "classic") state.font = "monogram";
@@ -291,6 +300,7 @@
   const slider = (id, set) => $(id).addEventListener("input", (e) => { set(Number(e.target.value)); update(); });
   slider("#pzSize", (v) => { state.size = v / 100; });
   slider("#pzMove", (v) => { state.move = Math.abs(v) < 5 ? 0 : v / 100; }); // catches the middle
+  slider("#pzRise", (v) => { state.rise = Math.abs(v) < 5 ? 0 : v / 100; });
   slider("#pzLine", (v) => { state.line = v / 100; });
   const setView = (close) => { state.close = close; update(); };
   document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view === "close")));
@@ -325,7 +335,7 @@
     try {
       const paint = await draw(design.gun, design.place, text, look());
       turn++; paint(); // the pictures kept show exactly what is ordered
-      Object.assign(design, { heightMm: Math.round(tall * 10) / 10, moveMm: Math.round(shift * 10) / 10, lineMm: plainBarrel() ? 0 : state.line, pictures: [picture(true), picture(false)] });
+      Object.assign(design, { heightMm: Math.round(tall * 10) / 10, moveMm: Math.round(shift * 10) / 10, riseMm: Math.round(lift * 10) / 10, lineMm: plainBarrel() ? 0 : state.line, pictures: [picture(true), picture(false)] });
       const id = addPersonal(design);
       if (!id) throw new Error("cart");
       added = { id, key };
