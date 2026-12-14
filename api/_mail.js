@@ -333,6 +333,97 @@ Unsubscribe: ${unsubUrl || ""}`;
   return { subject, html, text };
 }
 
+// ---- "Personalized" launch email (user, Dec 14): announces /personalized to the email list. A marketing email like the
+// sale emails (from news@, mailing address + Unsubscribe). guns: { name, caliber, price ("$2,600"), url, photo }.
+// pic: only for the local preview (docs/email-templates/make_personalized_launch.js), which builds the pictures in.
+const PERSONALIZED_GUNS = ["scroll-engraved-pearl", "gold-accent-scroll", "blue-scroll-engraved"];
+function personalizedLaunchEmail({ firstName, address, unsubUrl, guns = [], pic = (f) => `${SITE}/assets/email/${f}` } = {}) {
+  const name = String(firstName || "").trim() || "there", addr = String(address || "").trim(), PAGE = `${SITE}/personalized`;
+  const subject = "New: your name, engraved on a Colt 1911";
+  const preheader = "Type your name or initials and see it on the gun before you order.";
+  const intro = "You can now put your name or initials on one of our scroll engraved Colts. We just opened a new page on our website, called Personalized, where you design it yourself.";
+  const how = "Choose the gun, type your name or up to three initials, and pick from 16 fonts. You'll see it on a photo of the gun as you type, and you can adjust the size and position until it looks right to you.";
+  const gift = "It can be your own name, your father's, or the initials of someone you want to remember.";
+  const ship = "Each gun ships to the licensed FFL dealer in the US of your choice. Shipping and insurance are included.";
+
+  const GOLD = "#a9864a", INK = "#2b2a27", SOFT = "#55524b", MUTED = "#8a857a", LINE = "#e3dccd", SERIF = "Georgia,'Times New Roman',serif";
+  const p = (s) => `<p style="margin:0 0 18px;font-family:${SERIF};font-size:17px;line-height:1.7;color:${INK}">${s}</p>`;
+  const label = (s) => `<p style="margin:0 0 14px;text-align:center;font-family:${SERIF};font-size:11px;line-height:1.4;letter-spacing:.3em;text-transform:uppercase;color:${GOLD}">${s}</p>`;
+  const button = `<tr><td align="center" style="padding:8px 24px 34px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${GOLD}" style="background-color:${GOLD}">
+    <a class="btn" href="${PAGE}" style="display:inline-block;padding:16px 28px;white-space:nowrap;background-color:${GOLD};border:1px solid ${GOLD};font-family:Georgia,serif;font-size:12px;font-weight:700;line-height:12px;letter-spacing:.2em;text-transform:uppercase;color:#ffffff;text-decoration:none">Design yours</a></td></tr></table></td></tr>`;
+  const look = (file, alt, text) => `<td class="look" valign="top" width="50%" style="padding:0 4px"><a href="${PAGE}"><img src="${pic(file)}" width="270" alt="${alt}" style="display:block;width:100%;height:auto;border:0"></a>
+      <p style="margin:10px 0 0;text-align:center;font-family:${SERIF};font-size:14px;font-style:italic;line-height:1.4;color:${SOFT}">${text}</p></td>`;
+  const pair = (a, b) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr>${a}${b}</tr></table>`;
+  const cards = guns.map((g) => `<td class="gun" valign="top" width="33%" style="padding:0 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid ${LINE};padding:8px 6px 16px;text-align:center">
+      <a href="${g.url}"><img src="${g.photo}" width="160" class="gimg" alt="${escHtml(g.name)}" style="display:block;width:100%;max-width:160px;height:auto;border:0;margin:0 auto 12px"></a>
+      <p style="margin:0 0 6px;font-family:${SERIF};font-size:10px;line-height:1.3;letter-spacing:.2em;text-transform:uppercase;color:${GOLD}">Colt · ${escHtml(g.caliber)}</p>
+      <p style="margin:0 0 4px;font-family:Gloock,${SERIF};font-size:15px;line-height:1.3;white-space:nowrap;color:${INK}"><a href="${g.url}" style="color:${INK};text-decoration:none">${escHtml(g.name)}</a></p>
+      <p style="margin:6px 0 12px;font-family:${SERIF};font-size:14px;line-height:1.4;color:${INK}"><b>${g.price}</b></p>
+      <a href="${g.url}" style="font-family:${SERIF};font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${INK};text-decoration:underline">Personalize</a>
+      </td></tr></table></td>`).join("");
+
+  const html = `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only">
+<title>${subject}</title>
+<style>@media (max-width:620px){.wrap{padding:0!important} .card{border-radius:0!important} .pad{padding-left:24px!important;padding-right:24px!important} .big{font-size:36px!important;letter-spacing:.02em!important} .h1{font-size:21px!important} .gun,.look{display:block!important;width:100%!important;box-sizing:border-box;padding:0 0 14px!important} .row{padding-left:24px!important;padding-right:24px!important} .gimg{max-width:280px!important}}</style>
+</head><body style="margin:0;padding:0;background:#ffffff">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${preheader}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"><tr><td class="wrap" align="center" style="padding:32px 12px">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f7f4ed" style="width:100%;max-width:600px;background-color:#f7f4ed;border:1px solid #d4ccbd;border-radius:4px">
+<tr><td style="padding:10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE}">
+  <tr><td align="center" style="padding:40px 40px 6px"><img src="${SITE}/assets/email/welcome-logo-black.png" width="170" alt="GDE Collectibles" style="display:block;width:170px;height:auto;border:0"></td></tr>
+  <tr><td class="pad" style="padding:20px 52px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 26px"><tr><td style="border-top:1px solid ${GOLD};width:45%"></td><td align="center" style="font-family:${SERIF};font-size:12px;line-height:1;color:${GOLD};padding:0 10px;white-space:nowrap">&#9670;</td><td style="border-top:1px solid ${GOLD};width:45%"></td></tr></table>
+    <p style="margin:0 0 12px;text-align:center;font-family:${SERIF};font-size:13px;line-height:1;letter-spacing:.34em;text-transform:uppercase;font-weight:700;color:${GOLD}">New</p>
+    <h1 class="big" style="margin:0 0 14px;text-align:center;font-family:Gloock,${SERIF};font-size:50px;font-weight:400;line-height:1.05;letter-spacing:.03em;text-transform:uppercase;color:#111111">Personalized</h1>
+    <p class="h1" style="margin:0 0 28px;text-align:center;font-family:Gloock,${SERIF};font-size:25px;font-weight:400;line-height:1.25;color:${GOLD}">Your name on a Colt 1911</p>
+  </td></tr>
+  <tr><td class="row" style="padding:0 14px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border:2px solid ${GOLD};line-height:0"><a href="${PAGE}"><img src="${pic("personalized-hero.jpg")}" width="546" alt="Nitrate Blue Scrolls with GDE Collectibles in gold letters on the slide" style="display:block;width:100%;height:auto;border:0"></a></td></tr></table></td></tr>
+  <tr><td class="pad" style="padding:0 52px 8px">${p(`Dear ${escHtml(name)},`)}${p(intro)}${p(how)}${p(gift)}</td></tr>
+  ${button}
+  <tr><td class="row" style="padding:0 14px 14px">${label("A name")}
+    ${pair(look("personalized-name-side-metal.jpg", "Scroll Engraved Pearl with GDE Collectibles on the side of the slide in the gun's own metal", "Side of the slide, gun's own metal"), look("personalized-name-side-gold.jpg", "Scroll Engraved Pearl with GDE Collectibles on the side of the slide in gold", "Side of the slide, gold"))}
+    ${pair(look("personalized-name-top-metal.jpg", "Gold Accent Scroll with GDE Collectibles on top of the slide in the gun's own metal", "Top of the slide, gun's own metal"), look("personalized-name-top-gold.jpg", "Gold Accent Scroll with GDE Collectibles on top of the slide in gold", "Top of the slide, gold"))}</td></tr>
+  <tr><td class="row" style="padding:0 14px 18px">${label("Initials")}
+    ${pair(look("personalized-initials-side-gold.jpg", "Nitrate Blue Scrolls with the initials GDE on the side of the slide in gold", "Side of the slide, gold"), look("personalized-initials-barrel-gold.jpg", "Nitrate Blue Scrolls with the initials GDE on the barrel in gold", "Barrel, gold"))}</td></tr>
+  <tr><td class="row" style="padding:0 14px 8px">${label("Choose your gun")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cards}</tr></table></td></tr>
+  <tr><td class="pad" style="padding:22px 52px 0">${p(`${ship} <b style="font-weight:700;color:${INK}">${US_ONLY}</b>`)}
+    ${p(`If you have any questions, feel free to reach out. Reply to this email, or call or text us at <a href="tel:+17864739020" style="color:${INK}">1-786-473-9020</a>.`)}
+    <p style="margin:0 0 4px;font-family:${SERIF};font-size:17px;font-style:italic;line-height:1.7;color:${INK}">With gratitude,</p>
+    <img src="${SITE}/assets/email/welcome-signature.png" width="140" alt="RP" style="display:block;width:140px;height:auto;border:0;margin:4px 0">
+    <p style="margin:0 0 36px;font-family:${SERIF};font-size:15px;line-height:1.6;color:${SOFT}">The GDE Collectibles family</p></td></tr>
+  <tr><td class="pad" style="padding:20px 52px 30px;border-top:1px solid ${LINE};font-family:${SERIF};font-size:12px;line-height:1.6;color:${MUTED}">
+    Family owned · Gun Decor Emporium LLC${addr ? ` · ${escHtml(addr)}` : ""} · <a href="${SITE}" style="color:${MUTED}">gdecollectibles.com</a><br>
+    You're getting this because you bought from GDE Collectibles or joined our email list. <a href="${escHtml(unsubUrl || "")}" style="color:${MUTED}">Unsubscribe</a></td></tr>
+</table></td></tr></table>
+</td></tr></table></body></html>`;
+  const text = `Dear ${name},
+
+${intro}
+
+${how}
+
+${gift}
+
+Design yours: ${PAGE}
+
+Choose your gun:
+${guns.map((g) => `- ${g.name} (Colt, ${g.caliber}): ${g.price}`).join("\n")}
+
+${ship} ${US_ONLY}
+
+If you have any questions, feel free to reach out. Reply to this email, or call or text us at 1-786-473-9020.
+
+With gratitude,
+The GDE Collectibles family
+
+--
+Family owned · Gun Decor Emporium LLC${addr ? ` · ${addr}` : ""} · gdecollectibles.com
+You're getting this because you bought from GDE Collectibles or joined our email list.
+Unsubscribe: ${unsubUrl || ""}`;
+  return { subject, html, text };
+}
+
 // Up to 100 emails in one call (Resend's batch). Returns Resend's ids, in order.
 async function sendBatch(emails) {
   if (!configured()) throw Object.assign(new Error("RESEND_API_KEY is not set in Vercel."), { status: 503 });
@@ -662,5 +753,5 @@ async function sendShippedEmail(to, order) {
   }
 }
 
-module.exports = { configured, send, sendCode, welcomeEmail, sendWelcome, customerEmail, saleEndEmail, sendBatch, orderEmail, sendOrderConfirmation,
+module.exports = { configured, send, sendCode, welcomeEmail, sendWelcome, customerEmail, saleEndEmail, personalizedLaunchEmail, PERSONALIZED_GUNS, sendBatch, orderEmail, sendOrderConfirmation,
   shippedEmail, sendShippedEmail };

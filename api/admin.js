@@ -267,8 +267,15 @@ module.exports = async function handler(request, response) {
       // "sale-last-call" (Nov 26): same design, the "last call" wording (_mail.js SALE_COPY).
       const saleEnd = b.template === "sale-end" || b.template === "sale-last-call";
       const saleVariant = b.template === "sale-last-call" ? "last-call" : "sale-end";
-      let saleGuns = [];
-      if (saleEnd) {
+      // "personalized-launch" (Dec 14): announces the Personalized page, with the three guns it works on.
+      const launch = b.template === "personalized-launch";
+      let saleGuns = [], launchGuns = [];
+      if (launch) {
+        const products = JSON.parse(fs.readFileSync(path.join(process.cwd(), "codex-inventory.json"), "utf8")).products || {};
+        launchGuns = mail.PERSONALIZED_GUNS.map((k) => ({ name: products[k].name, caliber: products[k].caliber || "", price: products[k].price,
+          url: `https://www.gdecollectibles.com/personalized?gun=${k}`,
+          photo: `https://www.gdecollectibles.com/${products[k].photos[0].replace(/-01\.jpg$/, "-01-phone.jpg")}` }));
+      } else if (saleEnd) {
         const products = JSON.parse(fs.readFileSync(path.join(process.cwd(), "codex-inventory.json"), "utf8")).products || {};
         const keys = Array.isArray(b.guns) && b.guns.length ? b.guns : ["remember-the-alamo", "the-capitol", "blue-scroll-engraved"];
         saleGuns = keys.slice(0, 3).map((k) => [String(k), products[k]]).filter(([, g]) => g && g.photos?.[0]).map(([k, g]) => ({
@@ -289,7 +296,9 @@ module.exports = async function handler(request, response) {
           // Left the "Email me" box empty at sign-up (or said no when asked): no promotional email, even if they bought.
           if (sub?.status === "declined") { skipped.push({ email, why: "said no to emails on the website" }); continue; }
         }
-        const content = saleEnd
+        const content = launch
+          ? mail.personalizedLaunchEmail({ address, firstName: r.firstName, unsubUrl: subscribers.unsubPage(email), guns: launchGuns })
+          : saleEnd
           ? mail.saleEndEmail({ address, firstName: r.firstName, unsubUrl: subscribers.unsubPage(email), guns: saleGuns, variant: saleVariant })
           : mail.customerEmail({ ...b, address, firstName: r.firstName, unsubUrl: subscribers.unsubPage(email) });
         outgoing.push({ email, message: {
