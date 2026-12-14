@@ -513,6 +513,7 @@ document.querySelectorAll(".site-nav").forEach(nav => {
     collectionMenu.innerHTML = `<button class="nav-dropdown-toggle" type="button" aria-expanded="false">Collections <span>&or;</span></button>
       <div class="nav-dropdown-panel">
         <a href="/collections">All Collections</a>
+        <a href="/gallery">Gallery</a>
         <p>Collections</p>
         <a href="/gun/the-capitol">The Capitol</a>
         <a href="/gun/remember-the-alamo">Remember the Alamo</a>
@@ -527,11 +528,8 @@ document.querySelectorAll(".site-nav").forEach(nav => {
       </div>`;
     collectionsLink.replaceWith(collectionMenu);
   }
-  // Gallery tab (user, Nov 10): refinished guns not designed by GDE, kept apart from the collections. Every page gets it.
-  if (!nav.querySelector('a[href="/gallery"]')) nav.insertAdjacentHTML("beforeend", '<a href="/gallery">Gallery</a>');
-  const galleryLink = nav.querySelector('a[href="/gallery"]');
-  galleryLink.classList.toggle("active", document.body.classList.contains("gallery-page"));
-  // Piece Unique (user, Nov 13): custom-piece requests, on every page, left of the logo after Gallery.
+  // Gallery (refinished guns not designed by GDE) is in the Collections menu under All Collections, not a header tab (user, Dec 14).
+  // Piece Unique (user, Nov 13): custom-piece requests, on every page.
   if (!nav.querySelector('a[href="/piece-unique"]')) nav.insertAdjacentHTML("beforeend", '<a href="/piece-unique">Piece Unique</a>');
   const uniqueNavLink = nav.querySelector('a[href="/piece-unique"]');
   uniqueNavLink.classList.toggle("active", document.body.classList.contains("unique-page"));
@@ -557,9 +555,9 @@ document.querySelectorAll(".site-nav").forEach(nav => {
   if (!nav.querySelector('a[href="/about"]')) nav.insertAdjacentHTML("beforeend", '<a href="/about">About</a>');
   const aboutLink = nav.querySelector('a[href="/about"]');
   aboutLink.classList.toggle("active", document.body.classList.contains("about-page"));
-  // Left of the logo: Home, Collections, Gallery. Right: Piece Unique (moved right, user Nov 13), About, Contact,
+  // Left of the logo: Home, Collections, Piece Unique (user, Dec 14). Right: About, Contact,
   // social icons, then the account icon (added by gde-account.js just before the cart) and the cart (user, Nov 12).
-  [homeLink, collectionsMenu, galleryLink, uniqueNavLink, aboutLink, contactLink, socialsMenu, headerAction].forEach(item => {
+  [homeLink, collectionsMenu, uniqueNavLink, aboutLink, contactLink, socialsMenu, headerAction].forEach(item => {
     if (item) nav.appendChild(item);
   });
 });
@@ -660,11 +658,10 @@ cards.forEach(card => {
   const productLink = card.querySelector('a[href*="product="]');
   const itemKey = productLink ? new URL(productLink.href).searchParams.get("product") : "";
   const item = products[itemKey];
-  // Every gun on the Gallery page (or a listing marked refinished) gets a "Not designed by GDE" tag under its title.
+  // Every gun on the Gallery page (or a listing marked refinished) gets a "Not designed by GDE" tag, on the top line of the card.
   if ((document.body.classList.contains("gallery-page") || item?.refinished) && !card.querySelector(".not-gde-tag")) {
     card.classList.add("not-gde");
-    const title = card.querySelector(".product-info h2");
-    (card.querySelector(".product-info .price") || title)?.insertAdjacentHTML("afterend", '<p class="not-gde-tag">Not designed by GDE</p>');
+    card.querySelector(".product-info .meta")?.insertAdjacentHTML("afterend", '<p class="not-gde-tag">Not designed by GDE</p>');
   }
   if (!item) return;
   card.dataset.product = itemKey;

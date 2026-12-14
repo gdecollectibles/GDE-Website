@@ -3,12 +3,13 @@
 // Contact page messages (same list, kind "custom"), so the GDE app shows them in its Website page, Piece Unique tab.
 // Files (pictures or PDFs of the design) are shrunk in the browser first.
 //   POST /api/custom-request   JSON: { name, email, phone, state, model, modelOther, caliber, caliberOther, gunDetails, design,
-//                              collection, message, text, placement: [..], slide, frame, engraving, grips, colorNotes, budget,
+//                              collection, message, text, placement: [..], slide, frame, accents, colorNotes, budget,
 //                              when, contactPreference: [Call|Text|Email], files: [{ name, data (base64) }] }
 // Stored (see _store.js):
 //   gde:message:<id>           { id, kind: "custom", createdAt, name, email, phone, state, model, caliber, gunDetails, design,
-//                              collection, message, text, placement, slide, frame, engraving, grips, colorNotes, budget, when,
+//                              collection, message, text, placement, slide, frame, accents, colorNotes, budget, when,
 //                              prefer, files: [{ n, name, type, size }] }, kept 180 days
+//                              (until Dec 14, 2026: engraving and grips instead of accents)
 //   gde:messages               message ids, newest first (shared with api/contact.js)
 //   gde:msgfile:<id>:<n>       one file, base64, kept as long as its message
 const crypto = require("node:crypto");
@@ -27,9 +28,8 @@ const DESIGNS = { own: "Their own design", gde: "GDE designs it", collection: "S
 const COLLECTIONS = ["The Capitol", "Remember the Alamo", "Nitrate Blue", "US Constitution", "Mt. Rushmore", "USS Constitution",
   "America's 250 Anniversary", "Donald J Trump", "El Alamo", "Scrolls"];
 const PLACEMENTS = ["Slide, left side", "Slide, right side", "Top of the slide", "Frame", "Grips", "Everywhere"];
-const FINISHES = ["Polished stainless steel", "24K gold plated", "Nickel", "Royal blue", "Black", "Your choice", "Something else (tell us below)"];
-const FILLS = ["Gold-filled", "Silver / nickel", "Black", "Color (tell us below)", "Plain engraving, no fill", "Your choice"];
-const GRIPS = ["Pearl white", "Pearl brown", "Pearl blue", "Black pearl", "Wood", "Your choice", "Something else (tell us below)"];
+const FINISHES = ["Polished Steel", "Gold", "Nitrate Blue", "Polished Steel + Gold"];
+const ACCENTS = ["Polished Steel", "Gold", "Nitrate Blue"]; // trigger, sight, hammer, etc.
 const BUDGETS = ["Under $3,000", "$3,000 to $5,000", "$5,000 to $8,000", "Over $8,000", "Not sure yet"];
 const PREFERENCES = ["Call", "Text", "Email"];
 
@@ -95,8 +95,7 @@ module.exports = async function handler(request, response) {
       placement: list(body.placement, PLACEMENTS).join(", "),
       slide: one(body.slide, FINISHES),
       frame: one(body.frame, FINISHES),
-      engraving: one(body.engraving, FILLS),
-      grips: one(body.grips, GRIPS),
+      accents: one(body.accents, ACCENTS),
       colorNotes: clean(body.colorNotes, 300),
       budget: one(body.budget, BUDGETS),
       when: clean(body.when, 80),

@@ -2,6 +2,7 @@
 // whose design (their own, or GDE designs it; "start from a collection" removed Nov 16, 2026), where it goes, the colors and finish.
 // Pictures are shrunk here as JPEG (each under 700 KB); PDFs go as they are if small enough. Sends to
 // /api/custom-request, which saves it with the Contact messages; the GDE app shows it in Website inquiries.
+// Colors are slide, frame and accent pieces since Dec 14, 2026 (user; engraving color and grips removed).
 // The option lists below are checked again in api/custom-request.js: change both together.
 // From a gun page: ?model=<model>&caliber=<caliber>&gun=<gun, number> starts from that gun (?collection is ignored).
 (() => {
@@ -27,9 +28,8 @@
     collections: ["The Capitol", "Remember the Alamo", "Nitrate Blue", "US Constitution", "Mt. Rushmore", "USS Constitution",
       "America's 250 Anniversary", "Donald J Trump", "El Alamo", "Scrolls"],
     placements: ["Slide, left side", "Slide, right side", "Top of the slide", "Frame", "Grips", "Everywhere"],
-    finishes: ["Polished stainless steel", "24K gold plated", "Nickel", "Royal blue", "Black", "Your choice", "Something else (tell us below)"],
-    fills: ["Gold-filled", "Silver / nickel", "Black", "Color (tell us below)", "Plain engraving, no fill", "Your choice"],
-    grips: ["Pearl white", "Pearl brown", "Pearl blue", "Black pearl", "Wood", "Your choice", "Something else (tell us below)"],
+    finishes: ["Polished Steel", "Gold", "Nitrate Blue", "Polished Steel + Gold"],
+    accents: ["Polished Steel", "Gold", "Nitrate Blue"],
     budgets: ["Under $3,000", "$3,000 to $5,000", "$5,000 to $8,000", "Over $8,000", "Not sure yet"]
   };
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -138,7 +138,7 @@
       const text = (k) => String(data.get(k) || "");
       const body = {
         ...Object.fromEntries(["website", "name", "email", "phone", "state", "model", "modelOther", "caliber", "caliberOther", "gunDetails",
-          "design", "message", "text", "slide", "frame", "engraving", "grips", "colorNotes", "budget", "when"].map((k) => [k, text(k)])),
+          "design", "message", "text", "slide", "frame", "accents", "colorNotes", "budget", "when"].map((k) => [k, text(k)])),
         placement: data.getAll("placement"),
         contactPreference: data.getAll("contactPreference"),
         files,
