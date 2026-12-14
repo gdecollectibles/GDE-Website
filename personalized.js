@@ -49,7 +49,6 @@
   const FONTS = {
     classic: { label: "Classic", family: "EB Garamond", weight: 700, italic: true },
     elegant: { label: "Elegant", family: "Playfair Display", weight: 700, italic: true },
-    modern: { label: "Modern", family: "Montserrat", weight: 600, italic: true },
     slab: { label: "Slab", family: "Arvo", weight: 700, italic: true },
     roman: { label: "Roman", family: "Cinzel", weight: 700 },
     block: { label: "Block", family: "Oswald", weight: 600 },

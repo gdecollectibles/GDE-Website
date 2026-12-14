@@ -30,6 +30,7 @@ const PLACES = {
     barrel: ["On the barrel", 3, "in the opening, in place of the caliber text"]
   }
 };
+// modern is no longer offered (user, Dec 14); it stays here for guns already in a cart with it.
 const FONTS = {
   classic: ["Classic", "EB Garamond Bold"], elegant: ["Elegant", "Playfair Display Bold"], modern: ["Modern", "Montserrat SemiBold"], slab: ["Slab", "Arvo Bold"],
   roman: ["Roman", "Cinzel Bold"], block: ["Block", "Oswald SemiBold"], monogram: ["Monogram", "Cinzel Decorative Bold"], english: ["Old English", "Manufacturing Consent"],
