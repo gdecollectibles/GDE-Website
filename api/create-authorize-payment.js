@@ -4,6 +4,7 @@ const store = require("./_store");
 const { readSession } = require("./_session");
 const promo = require("./_promo");
 const welcomeOffer = require("./_welcome");
+const personalize = require("./_personalize");
 
 const AUTHORIZE_ENDPOINTS = {
   sandbox: "https://apitest.authorize.net/xml/v1/request.api",
@@ -94,7 +95,7 @@ function readBody(request) {
     let body = "";
     request.on("data", chunk => {
       body += chunk;
-      if (body.length > 100000) {
+      if (body.length > 3500000) { // personalized guns come with their preview pictures
         reject(new Error("Request body is too large."));
         request.destroy();
       }
@@ -133,6 +134,18 @@ module.exports = async function handler(request, response) {
   try {
     const body = await readBody(request);
     const inventory = await liveInventory();
+    // Personalized guns (user, Dec 14, 2026) are in the cart as "pz-…" with their choices in body.designs. Each becomes a
+    // line of its own: the listing it is made on, plus the extras worked out here (_personalize.js), never the page's price.
+    const personal = {}, pictures = {};
+    for (const id of new Set((Array.isArray(body.cart) ? body.cart : []).filter(personalize.isPersonal))) {
+      const sent = body.designs && Object.hasOwn(body.designs, id) ? body.designs[id] : null, checked = personalize.checkDesign(sent);
+      if (checked.error || !inventory[checked.gun]) return response.status(400).json({ error: checked.error || "That gun is no longer available. Please remove it from your cart." });
+      personal[id] = checked; pictures[id] = sent.pictures;
+      const gun = inventory[checked.gun], extra = checked.personal.addOns.reduce((s, a) => s + a.price, 0);
+      checked.personal.gunPrice = priceNumber(gun.price);
+      inventory[id] = { ...gun, name: `${gun.name}, Personalized`, price: String(checked.personal.gunPrice + extra) };
+    }
+    if (Object.keys(personal).length > personalize.MOST_PER_ORDER) return response.status(400).json({ error: `Please order up to ${personalize.MOST_PER_ORDER} personalized guns at a time, or call us at 1-786-473-9020.` });
     const cart = [...new Set(Array.isArray(body.cart) ? body.cart : [])]
       .filter(id => inventory[id] && !inventory[id].availability.includes("Archive"));
     const soldOut = cart.filter(id => inventory[id].soldOut);
@@ -181,13 +194,15 @@ module.exports = async function handler(request, response) {
     const invoiceNumber = `GDE-${Date.now().toString().slice(-10)}`;
     // Saved for the inventory app, which checks the payment and files the buyer. This is GDE's only copy of the order
     // (the Formspree email was disconnected Nov 13, 2026), so the checkout stops if it can't be saved.
+    const pictureCounts = await personalize.savePictures(request, invoiceNumber, items.map(item => pictures[item.id]));
     const order = {
       invoice: invoiceNumber,
       createdAt: new Date().toISOString(),
       status: "awaiting_payment",
       environment,
       amount,
-      items: items.map(item => ({ listing: item.id, name: item.product.name, price: item.unitPrice, ...(discount ? { listPrice: item.listPrice } : {}) })),
+      items: items.map((item, i) => ({ listing: personal[item.id]?.gun || item.id, name: item.product.name, price: item.unitPrice, ...(discount ? { listPrice: item.listPrice } : {}),
+        ...(personal[item.id] ? { personal: { ...personal[item.id].personal, pictures: pictureCounts[i] } } : {}) })),
       ...(discount ? { discount } : {}),
       ...(promoCode ? { promoCode: promoCode.code } : {}),
       ...(session ? { account: session.email } : {}),
@@ -214,7 +229,7 @@ module.exports = async function handler(request, response) {
             lineItem: items.map(item => ({
               itemId: cleanText(item.id, 31),
               name: cleanText(item.product.name, 31),
-              description: cleanText(`${item.product.platform} ${item.product.finish}`, 255),
+              description: cleanText(personal[item.id] ? `${personal[item.id].personal.text}, ${personal[item.id].personal.details}` : `${item.product.platform} ${item.product.finish}`, 255),
               quantity: "1",
               unitPrice: item.unitPrice.toFixed(2)
             }))

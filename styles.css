@@ -390,7 +390,7 @@ h1,h2,h3,.hero h1,.page-intro h1,.detail-copy h1,.form-column legend,.summary-co
 .footer-social a:hover,.footer-social a:focus-visible{color:#fff;border-color:#fff;background:rgba(255,255,255,.06)}
 .footer-social svg{width:17px;height:17px}
 @media(max-width:760px){.footer-social{justify-content:flex-start}}
-/* Left of the logo: Home, Collections (Gallery is inside its menu), Piece Unique (user, Dec 14). The rest goes to the right side. */
+/* Left of the logo: Home, Collections (Gallery is inside its menu), Personalized, Piece Unique (user, Dec 14). The rest goes to the right side. */
 @media(min-width:761px){
   .site-nav>:nth-child(3){margin-right:0}
   .site-nav>a[href="/piece-unique"]{margin-right:auto}
@@ -654,6 +654,8 @@ body.side-cart-locked{overflow:hidden}
 @media(min-width:761px) and (max-width:1320px){.site-nav{--nav-gap:16px}}
 @media(min-width:761px) and (max-width:1180px){.site-nav{--nav-gap:14px}}
 @media(min-width:761px) and (max-width:980px){.site-nav{--nav-gap:10px;--icon-gap:12px}}
+/* Four links left of the logo (Personalized added, Dec 14): closer together on small tablets so they clear it. */
+@media(min-width:761px) and (max-width:840px){.site-nav{--nav-gap:8px}.site-nav>a,.site-nav>a:not(.button),.nav-dropdown-toggle{letter-spacing:.02em}}
 
 /* Shop cards: name on one line. Big screens: "· model caliber" small and gray beside it, wrapping if needed. Smaller
    screens: model and caliber as small gray bullets under the name (user, Nov 15) */
@@ -710,3 +712,5 @@ body.side-cart-locked{overflow:hidden}
 /* Phones: tighter so the whole line fits (checked at 375 and 320 px wide) */
 @media(max-width:600px){.sale-banner{letter-spacing:.06em}.sale-words{padding:0 8px}.sale-star{margin:0 .4em}.sale-clock{font-size:1.22em;letter-spacing:.06em}}
 @media(max-width:360px){.sale-banner{font-size:.56rem;letter-spacing:.04em}.sale-words{padding:0 6px}}
+/* What is engraved on a personalized gun, in the cart and at checkout (user, Dec 14). */
+.personal-note{margin:5px 0 0!important;font-size:.76rem!important;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}

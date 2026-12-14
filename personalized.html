@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personalized | GDE Collectibles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Gloock&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=20261214personal">
+<link rel="icon" href="favicon.ico?v=20261108" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261113"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261108"><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script><!--seo--><meta name="description" content="Put your name or initials on a GDE scroll engraved Colt 1911. Choose the gun, the place and the font, and see it on the gun before you order."><link rel="canonical" href="https://www.gdecollectibles.com/personalized"><meta property="og:site_name" content="GDE Collectibles"><meta property="og:type" content="website"><meta property="og:title" content="Personalized Engraved 1911 | GDE Collectibles"><meta property="og:description" content="Put your name or initials on a GDE scroll engraved Colt 1911. Choose the gun, the place and the font, and see it on the gun before you order."><meta property="og:url" content="https://www.gdecollectibles.com/personalized"><meta property="og:image" content="https://www.gdecollectibles.com/assets/listings/scroll-engraved-pearl/scroll-engraved-pearl-01.jpg"><!--/seo--><link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,700;1,700&family=Playfair+Display:ital,wght@0,700;1,700&family=Arvo:ital,wght@0,700;1,700&family=Montserrat:ital,wght@0,600;1,600&family=Cinzel:wght@700&family=Oswald:wght@600&family=Stardos+Stencil:wght@700&family=Limelight&family=Manufacturing+Consent&family=UnifrakturMaguntia&family=Playball&family=Great+Vibes&family=Dancing+Script:wght@700&family=Kaushan+Script&family=Rye&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet"><link rel="stylesheet" href="personalized.css?v=20261214i">
+</head>
+<body class="personalized-page">
+  <header class="site-header dark-header"><a class="brand" href="/"><span class="brand-mark">GDE</span><span>Collectibles</span></a><button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button><nav class="site-nav"><a href="/">Home</a><a href="/collections">Collections</a><a href="/piece-unique">Piece Unique</a><a class="active" href="/personalized">Personalized</a><a href="/about">About</a><a href="/contact">Contact</a><a class="button button-small cart-nav" href="/cart">Cart <span class="cart-count">0</span></a></nav></header>
+  <main>
+    <section class="contact-hero pz-hero"><p class="eyebrow">Name or initials</p><h1>Personalized</h1><p>Put your name or initials on one of our scroll guns. Type it, choose the place and the font, and see it on the gun.</p></section>
+    <section class="pz-layout">
+      <div class="pz-preview">
+        <div class="pz-stage"><canvas id="pzCanvas" width="1600" height="900" role="img" aria-label="Preview of your engraving"></canvas><span class="pz-badge" id="pzBadge" hidden></span></div>
+        <div class="pz-bar">
+          <div class="pz-views"><button type="button" data-view="full" aria-pressed="true">Full gun</button><button type="button" data-view="close" aria-pressed="false">Close-up</button></div>
+          <p class="pz-note">Preview on the real gun's photo. The finished engraving may look slightly different.</p>
+        </div>
+      </div>
+      <form id="personalForm" class="pz-form" novalidate>
+        <fieldset class="pz-step"><legend><span>01</span>Choose the scroll</legend><div class="pz-cards three pz-guns" id="pzGuns"></div></fieldset>
+        <fieldset class="pz-step"><legend><span>02</span>Name or initials</legend>
+          <div class="pz-cards two">
+            <label><input type="radio" name="kind" value="name" checked><span><b>Name</b><small>Up to 25 letters</small><em class="pz-add" data-add="name"></em></span></label>
+            <label><input type="radio" name="kind" value="initials"><span><b>Initials</b><small>Up to 3 capital letters</small><em class="pz-add" data-add="initials"></em></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="pz-step"><legend><span>03</span>Where it goes</legend><div class="pz-cards two" id="pzPlaces"></div></fieldset>
+        <fieldset class="pz-step"><legend><span>04</span>Your text</legend>
+          <label class="pz-text"><span id="pzTextLabel">Type the name</span><input id="pzText" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+          <p class="pz-count" id="pzCount" aria-live="polite"></p>
+        </fieldset>
+        <fieldset class="pz-step"><legend><span>05</span>Choose the font</legend><div class="pz-cards three pz-fonts" id="pzFonts"></div>
+          <label class="pz-check"><input type="checkbox" name="italic" id="pzItalic"><span>Italic</span><small id="pzItalicNote"></small></label>
+        </fieldset>
+        <fieldset class="pz-step"><legend><span>06</span>Size, position and color</legend>
+          <label class="pz-text pz-size"><span>Size</span><input type="range" id="pzSize" min="50" max="150" step="5" value="100"></label>
+          <p class="pz-count" id="pzSizeNote"></p>
+          <label class="pz-text pz-size"><span>Position</span><input type="range" id="pzMove" min="-100" max="100" step="1" value="0"></label>
+          <p class="pz-count" id="pzMoveNote"></p>
+          <label class="pz-text pz-size"><span>Outline thickness</span><input type="range" id="pzLine" min="0" max="80" step="5" value="20"></label>
+          <p class="pz-count" id="pzLineNote"></p>
+          <div class="pz-cards two pz-colors" id="pzColors"></div>
+        </fieldset>
+        <fieldset class="pz-step"><legend><span>07</span>Your total</legend>
+          <p class="pz-sum" id="pzSummary"></p>
+          <dl class="pz-total" id="pzTotal" aria-live="polite"></dl>
+        </fieldset>
+        <p class="pz-disclaimer"><b>Please note:</b> if we find your design inappropriate or unfit to engrave, we will not make it and will refund your money in full.</p>
+        <button class="button" type="submit">Add to Cart</button><p class="form-message" aria-live="polite"></p>
+        <p class="pz-policy">Otherwise, personalized pieces can't be canceled or refunded once work has begun. See our <a href="/refund">Refund Policy</a>.</p>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer"><div><a class="brand footer-brand" href="/"><span class="brand-mark">GDE</span><span>Collectibles</span></a><p>Limited engraved firearm collections for serious collectors.</p></div><div class="footer-links"><a href="/">Home</a><a href="/collections">Collections</a><a href="/piece-unique">Piece Unique</a><a href="/contact">Contact</a><a href="/cart">Cart</a></div><div class="footer-legal"><p>All firearm transactions must comply with federal, state, and local laws.</p><div class="footer-social" aria-label="GDE Collectibles on social media"><a href="https://www.instagram.com/gdecollectibles/" target="_blank" rel="noopener" aria-label="GDE Collectibles on Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a><a href="https://www.facebook.com/gdecollectibles" target="_blank" rel="noopener" aria-label="GDE Collectibles on Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.7V14h2.7v8z"/></svg></a></div><span>© 2026 GDE Collectibles</span></div></footer>
+  <script src="script.js?v=20261214personal"></script><script src="gde-account.js?v=20261214personal"></script><script src="personalized.js?v=20261214l"></script>
+</body>
+</html>

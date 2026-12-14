@@ -486,7 +486,7 @@
       const p = productsRef?.[i.listing];
       const photo = Array.isArray(p?.photos) && p.photos[0] ? ` style="background-image:url('${esc(p.photos[0])}')"` : "";
       const name = p ? `<a href="/gun/${encodeURIComponent(i.listing)}">${esc(i.name)}</a>` : esc(i.name);
-      return `<div class="gde-order-item"><div class="thumb-img"${photo}></div><div>${name}${p ? `<div class="gde-note">${esc(p.platform || "")}${p.finish ? " · " + esc(p.finish) : ""}</div>` : ""}</div><b>${money(i.price)}</b></div>`;
+      return `<div class="gde-order-item"><div class="thumb-img"${photo}></div><div>${name}${p ? `<div class="gde-note">${esc(p.platform || "")}${p.finish ? " · " + esc(p.finish) : ""}</div>` : ""}${i.engraving ? `<div class="gde-note">${esc(i.engraving)}</div>` : ""}</div><b>${money(i.price)}</b></div>`;
     }).join("");
     return `<article class="gde-order">
       <div class="gde-order-top"><div><strong>${esc(o.invoice)}</strong> <span>${day(o.createdAt)}</span></div>${o.stage ? "" : `<span class="gde-status ${statusClass(o.status)}">${esc(o.statusText)}</span>`}</div>

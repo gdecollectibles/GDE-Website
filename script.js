@@ -402,7 +402,7 @@ const isBuyable = p => !!p && !p.availability.includes("Archive") && !p.soldOut;
 // on SALE.ends; to stop it sooner, set ends to a past date.
 // Ends when Black Friday ends (user, Nov 20; was Dec 26): midnight after Fri Nov 27, Miami time, the same moment for every visitor.
 const SALE = { label: "Black Friday", off: 0.10, ends: new Date("2026-11-28T00:00:00-05:00") };
-const saleOn = p => Date.now() < SALE.ends.getTime() && isBuyable(p);
+const saleOn = p => Date.now() < SALE.ends.getTime() && isBuyable(p) && !p.personal;
 const wasPrice = p => `$${(Math.round(priceNumber(p.price) / (1 - SALE.off) / 100) * 100).toLocaleString("en-US")}`;
 // Sale banner just under the header on every page (user, Nov 16); it rides along with the sticky/fixed header.
 if (Date.now() < SALE.ends.getTime()) {
@@ -451,6 +451,43 @@ const getCart = () => {
   try { return [...new Set((JSON.parse(localStorage.getItem("gdeRequestCart")) || []).map(renamed))]; }
   catch { return []; }
 };
+// Personalized guns (personalized.html; user, Dec 14, 2026: "put to cart and order it"). Each one in the cart is an item
+// of its own, "pz-…", with its choices and two preview pictures in this browser; they go along at checkout, where
+// api/_personalize.js checks them and works out the same prices again: change both together.
+// It is added to `products` hidden from lists (not enumerable), so the cart and checkout treat it like any gun, at the
+// price of the gun it is made on plus the extras.
+const PERSONAL_PRICES = { name: 250, initials: 100, gold: { name: 200, initials: 100 } };
+const PERSONAL_MOST = 5; // personalized guns in one order
+const personalAddOns = d => [{ label: d.kind === "initials" ? "Initials engraving" : "Name engraving", price: PERSONAL_PRICES[d.kind] },
+  ...(d.color === "gold" ? [{ label: "Gold letters", price: PERSONAL_PRICES.gold[d.kind] }] : [])];
+const usdWhole = n => `$${Number(n).toLocaleString("en-US")}`;
+const getPersonal = () => {
+  try { return JSON.parse(localStorage.getItem("gdePersonalized")) || {}; } catch { return {}; }
+};
+const listPersonal = (id, d) => {
+  const gun = products[d?.gun];
+  if (!/^pz-[a-z0-9]{6,24}$/.test(id) || !gun || !PERSONAL_PRICES[d.kind]) return;
+  const extra = personalAddOns(d).reduce((sum, a) => sum + a.price, 0);
+  const picture = /^[A-Za-z0-9+/=]+$/.test(d.pictures?.[0] || "") ? `data:image/jpeg;base64,${d.pictures[0]}` : gun.photos?.[0];
+  const item = { ...gun, name: `${gun.name}, Personalized`, photos: [picture], personal: d, listing: d.gun };
+  // price and stock follow the gun's live ones
+  Object.defineProperty(item, "price", { get: () => usdWhole(priceNumber(gun.price) + extra) });
+  for (const key of ["soldOut", "availability"]) Object.defineProperty(item, key, { get: () => gun[key] });
+  Object.defineProperty(products, id, { value: item, enumerable: false, configurable: true });
+};
+for (const [id, d] of Object.entries(getPersonal())) listPersonal(id, d);
+// Puts a design in the cart; returns its id, or null when this browser has no room for it.
+const addPersonal = d => {
+  const id = `pz-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kept = getPersonal(), cart = getCart();
+  for (const old of Object.keys(kept)) if (!cart.includes(old)) delete kept[old];
+  const save = design => { try { localStorage.setItem("gdePersonalized", JSON.stringify({ ...kept, [id]: design })); return true; } catch { return false; } };
+  if (!save(d) && !save(d = { ...d, pictures: [] })) return null; // no room for the pictures: the choices alone are enough
+  listPersonal(id, d);
+  return addToCart(id) ? id : null;
+};
+const plainText = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// What is engraved and how the price adds up, under a personalized gun in the cart and at checkout.
+const personalNote = p => p.personal ? `<p class="personal-note">&ldquo;${plainText(p.personal.text)}&rdquo; · ${plainText(p.personal.summary)}</p><p class="personal-note">Gun ${products[p.listing].price}${personalAddOns(p.personal).map(a => ` + ${a.label.toLowerCase()} ${usdWhole(a.price)}`).join("")}</p>` : "";
 const saveCart = cart => {
   localStorage.setItem("gdeRequestCart", JSON.stringify(cart));
   updateCartCount();
@@ -493,7 +530,7 @@ const addToCart = (itemKey, track = true) => {
   // Tells GDE which gun went in a cart (and who, when signed in); never holds up the page (Nov 16).
   if (isNew && track) try {
     fetch("/api/account?action=cart", { method: "POST", keepalive: true, credentials: "same-origin",
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ product: itemKey, visitor: visitorId(), landing }) }).catch(() => {});
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ product: products[itemKey].listing || itemKey, visitor: visitorId(), landing }) }).catch(() => {});
   } catch {}
   return cart.includes(itemKey);
 };
@@ -533,6 +570,10 @@ document.querySelectorAll(".site-nav").forEach(nav => {
   if (!nav.querySelector('a[href="/piece-unique"]')) nav.insertAdjacentHTML("beforeend", '<a href="/piece-unique">Piece Unique</a>');
   const uniqueNavLink = nav.querySelector('a[href="/piece-unique"]');
   uniqueNavLink.classList.toggle("active", document.body.classList.contains("unique-page"));
+  // Personalized (user, Dec 14): name or initials on a scroll gun, on every page, between Collections and Piece Unique.
+  if (!nav.querySelector('a[href="/personalized"]')) nav.insertAdjacentHTML("beforeend", '<a href="/personalized">Personalized</a>');
+  const personalNavLink = nav.querySelector('a[href="/personalized"]');
+  personalNavLink.classList.toggle("active", document.body.classList.contains("personalized-page"));
   // Collectors page and its clubs removed (user, Dec 8, 2026); drop the link from pages that still have it written in.
   nav.querySelectorAll('a[href="/collectors"]').forEach(link => link.remove());
   // Marketplaces menu (GunBroker, Guns International) removed (user, Nov 12).
@@ -555,9 +596,9 @@ document.querySelectorAll(".site-nav").forEach(nav => {
   if (!nav.querySelector('a[href="/about"]')) nav.insertAdjacentHTML("beforeend", '<a href="/about">About</a>');
   const aboutLink = nav.querySelector('a[href="/about"]');
   aboutLink.classList.toggle("active", document.body.classList.contains("about-page"));
-  // Left of the logo: Home, Collections, Piece Unique (user, Dec 14). Right: About, Contact,
+  // Left of the logo: Home, Collections, Personalized, Piece Unique (user, Dec 14). Right: About, Contact,
   // social icons, then the account icon (added by gde-account.js just before the cart) and the cart (user, Nov 12).
-  [homeLink, collectionsMenu, uniqueNavLink, aboutLink, contactLink, socialsMenu, headerAction].forEach(item => {
+  [homeLink, collectionsMenu, personalNavLink, uniqueNavLink, aboutLink, contactLink, socialsMenu, headerAction].forEach(item => {
     if (item) nav.appendChild(item);
   });
 });
@@ -586,6 +627,7 @@ document.querySelectorAll(".site-footer").forEach(footer => {
       <a href="/">Home</a>
       <a href="/collections">Collections</a>
       <a href="/gallery">Gallery</a>
+      <a href="/personalized">Personalized</a>
       <a href="/piece-unique">Piece Unique</a>
       <a href="/about">About</a>
       <a href="/cart">Cart</a>
@@ -889,7 +931,7 @@ const sideCart = (() => {
     root.querySelector(".side-cart-count").textContent = cart.length ? `(${cart.length})` : "";
     root.querySelector(".side-cart-items").innerHTML = cart.length ? cart.map(item => {
       const p = products[item];
-      return `<div class="side-cart-item"><a class="mini-image ${p.image}" href="/gun/${item}"${productImageStyle(p)} tabindex="-1" aria-hidden="true"></a><div class="side-cart-copy"><a class="side-cart-name" href="/gun/${item}">${p.name}</a><p>1 &times; ${priceHTML(p)}</p></div><button type="button" class="side-cart-remove" data-product="${item}" aria-label="Remove ${p.name}">&times;</button></div>`;
+      return `<div class="side-cart-item"><a class="mini-image ${p.image}" href="/gun/${p.listing || item}"${productImageStyle(p)} tabindex="-1" aria-hidden="true"></a><div class="side-cart-copy"><a class="side-cart-name" href="/gun/${p.listing || item}">${p.name}</a><p>1 &times; ${priceHTML(p)}</p>${personalNote(p)}</div><button type="button" class="side-cart-remove" data-product="${item}" aria-label="Remove ${p.name}">&times;</button></div>`;
     }).join("") : '<div class="side-cart-empty"><p>Your cart is empty.</p><a class="text-link" href="/collections">Browse collections <span>&rarr;</span></a></div>';
     root.querySelector(".side-cart-foot").hidden = !cart.length;
     root.querySelector(".side-cart-subtotal strong").textContent = `$${buyable.reduce((sum, item) => sum + priceNumber(products[item].price), 0).toLocaleString()}`;
@@ -959,7 +1001,7 @@ function renderCart() {
   document.querySelector("#emptyCart").classList.toggle("show", cart.length === 0);
   container.innerHTML = cart.map(item => {
     const p=products[item];
-    return `<article class="cart-item"><div class="cart-item-image ${p.image}"${productImageStyle(p)}></div><div class="cart-item-copy"><p class="meta">${p.collectionNumber || displayCollections(p)}</p><h2>${p.name}</h2><p>${p.platform} · ${p.finish} · ${p.availability}</p><span>FFL Transfer Required</span></div><div class="cart-item-price"><strong>${priceHTML(p)}</strong><button type="button" class="remove-cart-item" data-product="${item}">Remove</button></div></article>`;
+    return `<article class="cart-item"><div class="cart-item-image ${p.image}"${productImageStyle(p)}></div><div class="cart-item-copy"><p class="meta">${p.collectionNumber || displayCollections(p)}</p><h2>${p.name}</h2><p>${p.platform} · ${p.finish} · ${p.availability}</p>${personalNote(p)}<span>FFL Transfer Required</span></div><div class="cart-item-price"><strong>${priceHTML(p)}</strong><button type="button" class="remove-cart-item" data-product="${item}">Remove</button></div></article>`;
   }).join("");
   const buyable = cart.filter(item => isBuyable(products[item]));
   const total = buyable.reduce((sum,item)=>sum+priceNumber(products[item].price),0);
@@ -1007,7 +1049,7 @@ function renderCheckoutSummary() {
   if (!summary) return;
   const cart = getCart().filter(item => isBuyable(products[item]));
   if (cart.length) {
-    summary.innerHTML=cart.map(item=>{const p=products[item];return `<div class="checkout-summary-item"><div class="mini-image ${p.image}"${productImageStyle(p)}></div><div><h2>${p.name}</h2><p>${p.platform} · ${p.finish}</p><strong>${p.price}</strong></div></div>`}).join("");
+    summary.innerHTML=cart.map(item=>{const p=products[item];return `<div class="checkout-summary-item"><div class="mini-image ${p.image}"${productImageStyle(p)}></div><div><h2>${p.name}</h2><p>${p.platform} · ${p.finish}</p>${personalNote(p)}<strong>${p.price}</strong></div></div>`}).join("");
     const listTotal = cart.reduce((sum,item)=>sum+priceNumber(products[item].price),0);
     const pay = codeTotal(cart.map(item => priceNumber(products[item].price)));
     setText("#summaryPrice",`$${(pay ? pay.total : listTotal).toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
@@ -1041,7 +1083,8 @@ async function startAuthorizeCheckout({button, status, cart, customer, resetText
     const response = await fetch("/api/create-authorize-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cart, customer, embedded, code: window.gdeFFCode?.code || undefined })
+      body: JSON.stringify({ cart, customer, embedded, code: window.gdeFFCode?.code || undefined,
+        designs: Object.fromEntries(Object.entries(getPersonal()).filter(([id]) => cart.includes(id))) })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.token || !result.paymentUrl) throw new Error(result.error || "Unable to start Authorize.net checkout.");
@@ -1186,7 +1229,7 @@ function renderPaymentSummary() {
   const cart = (paymentParams ? paymentParams.split(",") : getCart()).filter(item => isBuyable(products[item]));
   container.innerHTML = cart.length ? cart.map(item => {
     const p = products[item];
-    return `<div class="checkout-summary-item"><div class="mini-image ${p.image}"${productImageStyle(p)}></div><div><h2>${p.name}</h2><p>${p.platform} · ${p.finish}</p><strong>${p.price}</strong></div></div>`;
+    return `<div class="checkout-summary-item"><div class="mini-image ${p.image}"${productImageStyle(p)}></div><div><h2>${p.name}</h2><p>${p.platform} · ${p.finish}</p>${personalNote(p)}<strong>${p.price}</strong></div></div>`;
   }).join("") : '<div class="checkout-empty"><p>No collection selected.</p><a class="text-link" href="/collections">Browse collections &rarr;</a></div>';
   document.querySelector("#paymentTotal").textContent = `$${cart.reduce((sum,item)=>sum+priceNumber(products[item].price),0).toLocaleString()}`;
 }

@@ -402,10 +402,19 @@ module.exports = async function handler(request, response) {
       await store.saveOrder(order, true);
       return response.status(200).json({ ok: true, order });
     }
+    // A personalized gun's preview picture, as the buyer saw it (_personalize.js): n = 0 close-up, 1 full gun.
+    if (action === "order-picture" && request.method === "GET") {
+      const q = new URL(request.url, "http://x").searchParams, invoice = String(q.get("invoice") || ""), line = String(q.get("line") || ""), n = String(q.get("n") || "");
+      if (!/^GDE-\d{6,16}$/.test(invoice) || !/^\d{1,2}$/.test(line) || !/^[01]$/.test(n)) return response.status(400).json({ error: "That is not a picture." });
+      const data = await store.cmd("GET", `gde:orderpic:${invoice}:${line}:${n}`);
+      return data ? response.status(200).json({ type: "image/jpeg", data }) : response.status(404).json({ error: "No such picture." });
+    }
     if (action === "delete-order" && request.method === "POST") {
       const invoice = String((await readBody(request)).invoice || "");
       if (!/^GDE-\d{6,16}$/.test(invoice)) return response.status(400).json({ error: "That is not an order number." });
-      const [removed] = await store.pipeline([["DEL", `gde:order:${invoice}`], ["LREM", "gde:orders", 0, invoice]]);
+      const order = JSON.parse((await store.cmd("GET", `gde:order:${invoice}`)) || "null");
+      const pictures = (order?.items || []).flatMap((item, line) => Array.from({ length: item.personal?.pictures || 0 }, (_, n) => ["DEL", `gde:orderpic:${invoice}:${line}:${n}`]));
+      const [removed] = await store.pipeline([["DEL", `gde:order:${invoice}`], ["LREM", "gde:orders", 0, invoice], ...pictures]);
       return response.status(200).json({ ok: true, removed: removed > 0 });
     }
     return response.status(404).json({ error: "Unknown action." });

@@ -355,6 +355,8 @@ async function sendBatch(emails) {
 // guns: the listings (codex-inventory.json products), for each line's photo and details; missing ones are skipped.
 const ORDERS_FROM = () => process.env.MAIL_FROM_ORDERS || "GDE Collectibles <orders@gdecollectibles.com>";
 const usd = (n) => `$${(Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+// A personalized gun's price, added up (_personalize.js): "Gun $2,600 + Name engraving $250 + Gold letters $200".
+const personalSums = (p) => [`Gun ${usd(p.gunPrice)}`, ...(p.addOns || []).map((a) => `${a.label} ${usd(a.price)}`)].join(" + ");
 
 function orderEmail(order, { guns = {} } = {}) {
   const f = order.form || {};
@@ -396,7 +398,8 @@ function orderEmail(order, { guns = {} } = {}) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td valign="top" style="font-family:Gloock,${SERIF};font-size:21px;line-height:1.3;color:${INK}">${escHtml(i.name)}</td>
       <td valign="top" align="right" style="font-family:${SERIF};font-size:16px;line-height:1.6;color:${INK};white-space:nowrap;padding-left:12px">${usd(i.listPrice ?? i.price)}</td></tr></table>
-    ${facts.length ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${facts.map(escHtml).join(" · ")}</p>` : ""}`;
+    ${facts.length ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${facts.map(escHtml).join(" · ")}</p>` : ""}
+    ${i.personal ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">Engraved &ldquo;${escHtml(i.personal.text)}&rdquo;, ${escHtml(i.personal.details)}<br>${escHtml(personalSums(i.personal))}</p>` : ""}`;
   }).join("\n");
 
   const html = `<!doctype html>
@@ -466,7 +469,7 @@ Your payment went through and your order is confirmed. We're truly honored that 
 
 YOUR ORDER
 Order ${order.invoice} · ${when}
-${items.map((i) => `- ${i.name}: ${usd(i.listPrice ?? i.price)}`).join("\n")}
+${items.map((i) => `- ${i.name}: ${usd(i.listPrice ?? i.price)}${i.personal ? `\n  Engraved "${i.personal.text}", ${i.personal.details}\n  ${personalSums(i.personal)}` : ""}`).join("\n")}
 ${saved > 0 ? `Subtotal: ${usd(subtotal)}\n${discountName}: -${usd(saved)}\n` : ""}Shipping and insurance: Included
 Total paid: ${usd(total)}${paidWith ? `\nPaid with ${paidWith}` : ""}
 ${ffl.length ? `\nSHIPS TO YOUR FFL DEALER\n${ffl.join("\n")}\n` : ""}
@@ -525,7 +528,8 @@ function shippedEmail(order, { guns = {} } = {}) {
     const pageUrl = `${SITE}/gun/${encodeURIComponent(i.listing || "")}`;
     return `${photo ? `<a href="${pageUrl}"><img src="${escHtml(photo)}" width="476" alt="${escHtml(i.name)}" style="display:block;width:100%;max-width:476px;height:auto;border:0;margin:${n ? "22px" : "0"} 0 14px"></a>` : n ? `<div style="height:14px"></div>` : ""}
     <p style="margin:0;font-family:Gloock,${SERIF};font-size:21px;line-height:1.3;color:${INK}">${escHtml(i.name)}</p>
-    ${facts.length ? `<p style="margin:6px 0 6px;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${facts.map(escHtml).join(" · ")}</p>` : ""}`;
+    ${facts.length ? `<p style="margin:6px 0 6px;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${facts.map(escHtml).join(" · ")}</p>` : ""}
+    ${i.personal ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">Engraved &ldquo;${escHtml(i.personal.text)}&rdquo;, ${escHtml(i.personal.details)}</p>` : ""}`;
   }).join("\n");
 
   const html = `<!doctype html>
@@ -597,7 +601,7 @@ Carrier: ${s.carrierName || ""}
 Tracking number: ${s.tracking || ""}${s.url ? `\nTrack your package: ${s.url}` : ""}
 
 WHAT'S IN THE BOX
-${items.map((i) => `- ${i.name}`).join("\n")}
+${items.map((i) => `- ${i.name}${i.personal ? `\n  Engraved "${i.personal.text}", ${i.personal.details}` : ""}`).join("\n")}
 ${ffl.length ? `\nSHIPPED TO YOUR FFL DEALER\n${ffl.join("\n")}\n` : ""}
 WHAT HAPPENS NEXT
 I. Your dealer receives it: most packages arrive within a few business days. Your dealer will usually let you know when it's in, or you can follow it with the tracking number above.

@@ -175,7 +175,7 @@ function publicOrder(order) {
     shipment: progress?.shipment || null,
     deliveredAt: progress?.deliveredAt || null,
     amount: order.amount,
-    items: (order.items || []).map((i) => ({ listing: i.listing, name: i.name, price: i.price })),
+    items: (order.items || []).map((i) => ({ listing: i.listing, name: i.name, price: i.price, ...(i.personal ? { engraving: `“${i.personal.text}”, ${i.personal.details}` } : {}) })),
     ffl: f.fflBusiness ? { business: f.fflBusiness } : null,
     test: (order.environment || "sandbox") !== "production"
   };
