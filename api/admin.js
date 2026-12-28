@@ -9,6 +9,7 @@
 //        "Your gun has shipped" once (_shipping.js); later calls only correct the tracking. { order, emailed, alreadyEmailed?, error? }
 //   POST /api/admin?action=order-delivered  { invoice, delivered }: the app's Done box; the account then says "Delivered to your dealer"
 //   GET  /api/admin?action=subscribers&since=<ms>  email-list sign-ups and leavers changed since then (api/account.js saves them)
+//   GET  /api/admin?action=armory-guns&email=      the guns this person saved on the GDE Armory website
 //   GET  /api/admin?action=messages     Contact page messages and "make it unique" requests (api/contact.js and
 //                                       api/custom-request.js save them; kind "custom" for the second), newest first
 //   GET  /api/admin?action=message-file&id=<id>&n=<n>  one reference picture of a custom request: { name, type, size, data (base64) }
@@ -216,6 +217,11 @@ module.exports = async function handler(request, response) {
       const values = emails.length ? await store.cmd("MGET", ...emails.map((e) => `gde:subscriber:${e}`)) : [];
       const subscribers = values.map((v) => { try { return JSON.parse(v); } catch { return null; } }).filter(Boolean);
       return response.status(200).json({ subscribers, now });
+    }
+    if (action === "armory-guns" && request.method === "GET") {
+      // The guns this customer saved on the GDE Armory website (_armoryguns.js).
+      const email = subscribers.normEmail(new URL(request.url, "http://x").searchParams.get("email"));
+      return response.status(200).json({ guns: email ? await require("./_armoryguns").forApp(email) : [] });
     }
     if (action === "messages" && request.method === "GET") {
       const ids = await store.cmd("LRANGE", "gde:messages", 0, 499);

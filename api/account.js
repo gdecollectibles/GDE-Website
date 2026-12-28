@@ -31,7 +31,9 @@
 //                             with Google), source, verified, signedInAt, createdAt, updatedAt, consent,
 //                             country, region, city (where they signed up from, by IP; Nov 17),
 //                             cameFrom { source, via, ad, campaign }: what brought them to the site, like cart adds (Nov 18;
-//                             google, register and subscribe take the visit's landing for it, see signupSource) }
+//                             google, register and subscribe take the visit's landing for it, see signupSource),
+//                             signupSite "armory" for people who signed up on the GDE Armory website (Dec 27,
+//                             armory-account.js); none or "collectibles" = here; armoryAt: first sign-in there }
 //   gde:subscribers         sorted set of emails, by last change (the inventory app pulls them through /api/admin)
 //   gde:pw:<email>          { salt, hash, createdAt, updatedAt }: the password of an email + password account (scrypt).
 //                           Only made after the emailed code proves the email is theirs, so orders and discount codes
@@ -518,3 +520,5 @@ module.exports = async function handler(request, response) {
     return response.status(error.status || 500).json({ error: error.status ? error.message : "Something went wrong. Please try again." });
   }
 };
+// The GDE Armory website signs people in to the same accounts, with the same rules (armory-account.js).
+module.exports.helpers = { EMAIL_RE, normEmail, cleanName, allowed, hashPassword, checkPassword, passwordProblem, signupPlace, signupSource };
