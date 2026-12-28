@@ -221,7 +221,7 @@ module.exports = async function handler(request, response) {
     if (action === "armory-guns" && request.method === "GET") {
       // The guns this customer saved on the GDE Armory website (_armoryguns.js).
       const email = subscribers.normEmail(new URL(request.url, "http://x").searchParams.get("email"));
-      return response.status(200).json({ guns: email ? await require("./_armoryguns").forApp(email) : [] });
+      return response.status(200).json({ address: await store.cmd("GET", "gde:armory:home"), guns: email ? await require("./_armoryguns").forApp(email) : [] });
     }
     if (action === "messages" && request.method === "GET") {
       const ids = await store.cmd("LRANGE", "gde:messages", 0, 499);

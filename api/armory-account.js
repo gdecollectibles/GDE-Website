@@ -96,6 +96,7 @@ async function signIn(request, email, typed = null) {
   });
   const session = crypto.randomBytes(32).toString("base64url");
   await store.cmd("SET", sessionKey(session), JSON.stringify({ email, at: Date.now() }), "EX", IDLE_DAYS * DAY);
+  await store.cmd("SET", "gde:armory:home", home(request)); // for the links in the inventory app
   return { ok: true, session, user: { email, name: [firstName, lastName].filter(Boolean).join(" ") }, created: !old?.account };
 }
 
