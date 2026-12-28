@@ -614,6 +614,7 @@ body.side-cart-locked{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.side-cart-panel,.side-cart-backdrop{transition:none}}
 /* Checkout: the discount code line above the total. (Collectors page and club styles removed, user Dec 8, 2026.) */
 .order-summary .summary-collector dd{color:var(--text,#fff)}
+.cart-fee-note{margin:10px 0 0;color:var(--muted);font-size:.8rem}.cart-fee-note:empty{display:none}
 /* Collectors on the right (user, Nov 12) left no room beside the logo below about 1400px: the header social icons step
    out up to 1380px (they stay in the footer and the phone menu), and wide screens space the links a little closer. */
 @media(min-width:761px) and (max-width:1490px){.site-nav .nav-socials{display:none}} /* was 1380; Piece Unique joined the right side (Nov 13) */

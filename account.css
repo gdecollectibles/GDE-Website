@@ -143,6 +143,7 @@
 .gde-order-item .thumb-img{width:96px;aspect-ratio:4/3;background:var(--ivory,#000) center/contain no-repeat;border:1px solid var(--line,#242427)}
 .gde-order-item a{font-weight:500}
 .gde-order-item b{font-weight:500}
+.gde-order-fee{display:flex;justify-content:space-between;gap:12px;padding:12px 0;color:var(--muted,#8e8e93);font-size:.85rem}.gde-order-fee b{color:var(--text,#f2f2f3);font-weight:500}
 .gde-order-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line,#242427);padding-top:14px;color:var(--muted,#8e8e93);font-size:.85rem}
 .gde-order-foot strong{color:var(--text,#f2f2f3);font-weight:500}
 .gde-progress-wrap{display:grid;gap:14px}
