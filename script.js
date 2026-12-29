@@ -387,7 +387,12 @@ const priceNumber = value => Number(value.replace(/[$,]/g,""));
 const builtInAvailability = Object.fromEntries(Object.entries(products).map(([k, p]) => [k, p.availability]));
 // A listing whose own availability says Sold is sold out even when the live flag is missing or says otherwise (user, Dec 13, 2026).
 for (const p of Object.values(products)) p.soldOut = p.availability.includes("Sold");
+// The card processing fee (api/_cardfee.js, sent with the live prices): { percent, name }. Null until it has arrived; the
+// server works the fee out itself and takes no payment when the page showed another total.
+let cardFeeRate = null;
+let checkoutTotal = null; // what the checkout page shows, sent along with the payment request
 const applyLive = live => {
+  if (Number(live?.cardFee?.percent) > 0) cardFeeRate = live.cardFee;
   for (const [k, l] of Object.entries(live?.listings || {})) {
     const p = products[k];
     if (!p) continue;
@@ -396,6 +401,10 @@ const applyLive = live => {
     p.availability = p.soldOut ? "Sold Out" : builtInAvailability[k];
   }
 };
+const toCents = n => Math.round(n * 100) / 100;
+const cardFeeOn = charged => cardFeeRate ? Math.round(Math.round(charged * 100) * cardFeeRate.percent / 100) / 100 : 0;
+const dollars = n => `$${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const cardFeeNote = () => cardFeeRate ? `A ${cardFeeRate.percent}% card processing fee is added at checkout.` : "";
 const isBuyable = p => !!p && !p.availability.includes("Archive") && !p.soldOut;
 // Holiday sale (user, Nov 16; was "Christmas"): the listed price is the sale price. The "was" price shown struck through beside it is
 // the listed price ÷ 0.9, rounded to the nearest $100. Display only: buyers still pay the listed price. Ends on its own
@@ -917,7 +926,7 @@ const sideCart = (() => {
       <div class="side-cart-items"></div>
       <div class="side-cart-foot">
         <div class="side-cart-subtotal"><span>Subtotal</span><strong></strong></div>
-        <p class="side-cart-note">Firearms ship only to a licensed FFL dealer. Shipping and insurance are included.</p>
+        <p class="side-cart-note">Firearms ship only to a licensed FFL dealer. Shipping and insurance are included. <span class="side-cart-fee"></span></p>
         <div class="side-cart-actions"><a class="button secondary side-cart-view" href="/cart">View cart</a><a class="button side-cart-checkout" href="/checkout">Checkout</a></div>
       </div>
     </aside>
@@ -935,6 +944,7 @@ const sideCart = (() => {
     }).join("") : '<div class="side-cart-empty"><p>Your cart is empty.</p><a class="text-link" href="/collections">Browse collections <span>&rarr;</span></a></div>';
     root.querySelector(".side-cart-foot").hidden = !cart.length;
     root.querySelector(".side-cart-subtotal strong").textContent = `$${buyable.reduce((sum, item) => sum + priceNumber(products[item].price), 0).toLocaleString()}`;
+    root.querySelector(".side-cart-fee").textContent = cardFeeNote();
     root.querySelector(".side-cart-view").href = cart.length ? `/cart?cart=${cart.join(",")}` : "/cart";
     const checkout = root.querySelector(".side-cart-checkout");
     checkout.href = buyable.length ? `/checkout?cart=${buyable.join(",")}` : "/checkout";
@@ -1006,6 +1016,7 @@ function renderCart() {
   const buyable = cart.filter(item => isBuyable(products[item]));
   const total = buyable.reduce((sum,item)=>sum+priceNumber(products[item].price),0);
   document.querySelector("#cartTotal").textContent = `$${total.toLocaleString()}`;
+  setText("#cartFeeNote", cardFeeNote());
   const checkoutButton=document.querySelector("#checkoutButton");
   checkoutButton.classList.toggle("disabled",buyable.length===0);
   checkoutButton.setAttribute("aria-disabled",buyable.length===0);
@@ -1041,8 +1052,20 @@ function renderDiscountRow(pay) {
   let row = document.querySelector("#summaryCollector");
   if (pay) {
     if (!row) { row = document.createElement("div"); row.id = "summaryCollector"; row.className = "summary-collector"; priceRow.before(row); }
-    row.innerHTML = `<dt>${pay.name} (${pay.label})</dt><dd>&minus;$${pay.off.toLocaleString("en-US", { maximumFractionDigits: 2 })}</dd>`;
+    row.innerHTML = `<dt>${pay.name} (${pay.label})</dt><dd>&minus;${dollars(pay.off)}</dd>`;
   } else row?.remove();
+}
+// The guns' subtotal and the card processing fee as lines of their own above the total. Returns the total with the fee.
+function renderCardFee(listTotal, charged) {
+  const priceRow = document.querySelector("#summaryPrice")?.closest(".summary-price");
+  document.querySelectorAll("#summarySubtotal, #summaryCardFee").forEach(row => row.remove());
+  const fee = cardFeeOn(charged);
+  checkoutTotal = toCents(charged + fee);
+  if (!priceRow || !fee) return checkoutTotal;
+  const line = (id, name, value) => { const row = document.createElement("div"); row.id = id; row.className = "summary-collector"; row.innerHTML = `<dt>${name}</dt><dd>${dollars(value)}</dd>`; return row; };
+  (document.querySelector("#summaryCollector") || priceRow).before(line("summarySubtotal", "Subtotal", listTotal));
+  priceRow.before(line("summaryCardFee", cardFeeRate.name, fee));
+  return checkoutTotal;
 }
 function renderCheckoutSummary() {
   const summary = document.querySelector("#checkoutSummaryItems");
@@ -1052,8 +1075,8 @@ function renderCheckoutSummary() {
     summary.innerHTML=cart.map(item=>{const p=products[item];return `<div class="checkout-summary-item"><div class="mini-image ${p.image}"${productImageStyle(p)}></div><div><h2>${p.name}</h2><p>${p.platform} · ${p.finish}</p>${personalNote(p)}<strong>${p.price}</strong></div></div>`}).join("");
     const listTotal = cart.reduce((sum,item)=>sum+priceNumber(products[item].price),0);
     const pay = codeTotal(cart.map(item => priceNumber(products[item].price)));
-    setText("#summaryPrice",`$${(pay ? pay.total : listTotal).toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
     renderDiscountRow(pay);
+    setText("#summaryPrice", dollars(renderCardFee(listTotal, pay ? pay.total : listTotal)));
   } else {
     summary.innerHTML='<div class="checkout-empty"><p>No collections selected.</p><a class="text-link" href="/collections">Browse collections &rarr;</a></div>';
   }
@@ -1083,10 +1106,17 @@ async function startAuthorizeCheckout({button, status, cart, customer, resetText
     const response = await fetch("/api/create-authorize-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cart, customer, embedded, code: window.gdeFFCode?.code || undefined,
+      body: JSON.stringify({ cart, customer, embedded, code: window.gdeFFCode?.code || undefined, total: checkoutTotal,
         designs: Object.fromEntries(Object.entries(getPersonal()).filter(([id]) => cart.includes(id))) })
     });
     const result = await response.json().catch(() => ({}));
+    // The total on the page was not the server's (the fee had not loaded, or its rate changed): show the right one, and the
+    // buyer presses the button again. A gun price that changed needs a refresh, which the server's own message says.
+    if (response.status === 409 && result.cardFee) {
+      cardFeeRate = result.cardFee;
+      renderCheckoutSummary();
+      if (checkoutTotal === Number(result.amount)) throw new Error(`Your total is ${dollars(checkoutTotal)}, including the ${result.cardFee.name.toLowerCase()}. Please check it above, then press the button again to continue.`);
+    }
     if (!response.ok || !result.token || !result.paymentUrl) throw new Error(result.error || "Unable to start Authorize.net checkout.");
     const form = document.createElement("form");
     form.method = "post";
@@ -1103,7 +1133,7 @@ async function startAuthorizeCheckout({button, status, cart, customer, resetText
       status.textContent = "";
       form.target = "gdePaymentFrame";
     } else {
-      status.textContent = `Redirecting to Authorize.net for $${Number(result.amount).toLocaleString()}...`;
+      status.textContent = `Redirecting to Authorize.net for ${dollars(Number(result.amount))}...`;
     }
     form.submit();
     form.remove();

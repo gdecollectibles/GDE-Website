@@ -457,7 +457,8 @@ function orderEmail(order, { guns = {} } = {}) {
   const items = (order.items || []).map((i) => ({ ...i, gun: guns[i.listing] || null }));
   const subtotal = items.reduce((s, i) => s + (Number(i.listPrice ?? i.price) || 0), 0);
   const total = Number(order.amount) || 0;
-  const saved = Math.round((subtotal - total) * 100) / 100;
+  const fee = Number(order.cardFee?.amount) || 0; // card processing fee (_cardfee.js); orders before Dec 2026 have none
+  const saved = Math.round((subtotal + fee - total) * 100) / 100;
   const discountName = order.discount?.name || "Discount";
   const when = new Date(order.createdAt || Date.now()).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
   const card = String(order.payment?.card || "").match(/^(\S+)\s+X*(\d{4})$/i);
@@ -515,8 +516,9 @@ function orderEmail(order, { guns = {} } = {}) {
     <p style="margin:0 0 20px;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">Order <b style="color:${INK}">${escHtml(order.invoice)}</b> · ${when}</p>
     ${itemHtml}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0;border-top:1px solid ${LINE}">
-    ${saved > 0 ? sumRow("Subtotal", usd(subtotal)) + sumRow(escHtml(discountName), `&minus;${usd(saved)}`) : ""}
+    ${saved > 0 || fee ? sumRow("Subtotal", usd(subtotal)) : ""}${saved > 0 ? sumRow(escHtml(discountName), `&minus;${usd(saved)}`) : ""}
     ${sumRow("Shipping and insurance", "Included")}
+    ${fee ? sumRow(escHtml(order.cardFee.name), usd(fee)) : ""}
     ${sumRow("Total paid", usd(total), true)}
     </table>
     ${paidWith ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:13px;line-height:1.6;color:${MUTED}">Paid with ${escHtml(paidWith)}</p>` : ""}`)}</td></tr>
@@ -561,7 +563,7 @@ Your payment went through and your order is confirmed. We're truly honored that 
 YOUR ORDER
 Order ${order.invoice} · ${when}
 ${items.map((i) => `- ${i.name}: ${usd(i.listPrice ?? i.price)}${i.personal ? `\n  Engraved "${i.personal.text}", ${i.personal.details}\n  ${personalSums(i.personal)}` : ""}`).join("\n")}
-${saved > 0 ? `Subtotal: ${usd(subtotal)}\n${discountName}: -${usd(saved)}\n` : ""}Shipping and insurance: Included
+${saved > 0 || fee ? `Subtotal: ${usd(subtotal)}\n` : ""}${saved > 0 ? `${discountName}: -${usd(saved)}\n` : ""}Shipping and insurance: Included${fee ? `\n${order.cardFee.name}: ${usd(fee)}` : ""}
 Total paid: ${usd(total)}${paidWith ? `\nPaid with ${paidWith}` : ""}
 ${ffl.length ? `\nSHIPS TO YOUR FFL DEALER\n${ffl.join("\n")}\n` : ""}
 WHAT HAPPENS NEXT

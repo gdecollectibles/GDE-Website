@@ -4,6 +4,7 @@ const store = require("./_store");
 const { readSession } = require("./_session");
 const promo = require("./_promo");
 const welcomeOffer = require("./_welcome");
+const { cardFee } = require("./_cardfee");
 const personalize = require("./_personalize");
 
 const AUTHORIZE_ENDPOINTS = {
@@ -41,6 +42,15 @@ function cleanForm(customer) {
 
 function priceNumber(value) {
   return Number(String(value).replace(/[$,]/g, ""));
+}
+
+// "$2,678" or "$2,628.50"
+const dollars = (n) => `$${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+// The order's words on Authorize.net's payment page (255 letters at most); the fee always stays readable at the end.
+function withFee(text, fee) {
+  const end = `. Includes ${fee.name.toLowerCase()}: ${dollars(fee.amount)}`;
+  return text.slice(0, 255 - end.length) + end;
 }
 
 function cleanText(value, maxLength = 255) {
@@ -176,8 +186,11 @@ module.exports = async function handler(request, response) {
       if (sum(withCode) < sum(unitPrices)) { promoCode = promoCheck; unitPrices = withCode; }
     }
     const items = cart.map((id, i) => ({ id, product: inventory[id], listPrice: listPrices[i], unitPrice: unitPrices[i] }));
-    const amount = sum(unitPrices);
-    const savedAmount = Math.round((sum(listPrices) - amount) * 100) / 100;
+    // The guns after any discount, the card processing fee on that (_cardfee.js), and both together: what the card is charged.
+    const gunsTotal = sum(unitPrices);
+    const fee = cardFee(gunsTotal);
+    const amount = sum([gunsTotal, fee.amount]);
+    const savedAmount = Math.round((sum(listPrices) - gunsTotal) * 100) / 100;
     const discount = promoCode
       ? { type: promoCode.welcome ? "welcome" : "promo", name: promoCode.welcome ? `Welcome code ${promoCode.code}` : `Code ${promoCode.code}`, code: promoCode.code, kind: promoCode.kind, value: promoCode.value,
           ...(promoCode.kind === "percent" ? { percent: promoCode.value } : {}), label: promoCode.label, amount: savedAmount }
@@ -190,6 +203,12 @@ module.exports = async function handler(request, response) {
     const checked = checkCustomer(body.customer);
     if (checked.error) return response.status(400).json({ error: checked.error });
     const customer = checked.customer;
+    // The buyer must have seen the total with the fee before paying: the page sends the total it shows, and a different one
+    // (or none, from a page left open since before the fee) stops here. script.js then shows the right total.
+    if (!(Math.abs(Number(body.total ?? NaN) - amount) < 0.01)) {
+      return response.status(409).json({ error: `The total for this order is ${dollars(amount)}, including the ${fee.name.toLowerCase()} of ${dollars(fee.amount)}. Please refresh the page to see it, then continue.`,
+        amount: amount.toFixed(2), cardFee: fee });
+    }
     const embedded = body.embedded === true;
     const invoiceNumber = `GDE-${Date.now().toString().slice(-10)}`;
     // Saved for the inventory app, which checks the payment and files the buyer. This is GDE's only copy of the order
@@ -201,6 +220,7 @@ module.exports = async function handler(request, response) {
       status: "awaiting_payment",
       environment,
       amount,
+      cardFee: fee,
       items: items.map((item, i) => ({ listing: personal[item.id]?.gun || item.id, name: item.product.name, price: item.unitPrice, ...(discount ? { listPrice: item.listPrice } : {}),
         ...(personal[item.id] ? { personal: { ...personal[item.id].personal, pictures: pictureCounts[i] } } : {}) })),
       ...(discount ? { discount } : {}),
@@ -223,16 +243,16 @@ module.exports = async function handler(request, response) {
           amount: amount.toFixed(2),
           order: {
             invoiceNumber,
-            description: `GDE Collectibles order: ${items.map(item => item.product.name).join(", ")}${discount ? ` (${discount.name}, ${discount.label || `${discount.percent}% off`})` : ""}`.slice(0, 255)
+            description: withFee(`GDE Collectibles order: ${items.map(item => item.product.name).join(", ")}${discount ? ` (${discount.name}, ${discount.label || `${discount.percent}% off`})` : ""}`, fee)
           },
           lineItems: {
-            lineItem: items.map(item => ({
+            lineItem: [...items.map(item => ({
               itemId: cleanText(item.id, 31),
               name: cleanText(item.product.name, 31),
               description: cleanText(personal[item.id] ? `${personal[item.id].personal.text}, ${personal[item.id].personal.details}` : `${item.product.platform} ${item.product.finish}`, 255),
               quantity: "1",
               unitPrice: item.unitPrice.toFixed(2)
-            }))
+            })), { itemId: "card-fee", name: fee.name, description: `${fee.percent}% of ${dollars(gunsTotal)}`, quantity: "1", unitPrice: fee.amount.toFixed(2) }]
           },
           customer: { email: cleanText(customer.email, 255) },
           billTo: {
@@ -255,7 +275,7 @@ module.exports = async function handler(request, response) {
               settingValue: JSON.stringify({ showReceipt: false, url: `${origin}/payment-success`, urlText: "Continue", cancelUrl: `${origin}/payment-cancel`, cancelUrlText: "Cancel" })
             },
             { settingName: "hostedPaymentIFrameCommunicatorUrl", settingValue: JSON.stringify({ url: `${origin}/iframe-communicator` }) },
-            { settingName: "hostedPaymentButtonOptions", settingValue: JSON.stringify({ text: `Pay $${amount.toLocaleString("en-US")}` }) },
+            { settingName: "hostedPaymentButtonOptions", settingValue: JSON.stringify({ text: `Pay ${dollars(amount)}` }) },
             { settingName: "hostedPaymentStyleOptions", settingValue: JSON.stringify({ bgColor: "#0a0a0a" }) },
             { settingName: "hostedPaymentOrderOptions", settingValue: JSON.stringify({ show: false, merchantName: "GDE Collectibles" }) },
             { settingName: "hostedPaymentBillingAddressOptions", settingValue: JSON.stringify({ show: false, required: false }) },
@@ -300,6 +320,7 @@ module.exports = async function handler(request, response) {
       paymentUrl: environment === "production" ? "https://accept.authorize.net/payment/payment" : "https://test.authorize.net/payment/payment",
       amount: amount.toFixed(2),
       invoiceNumber,
+      cardFee: fee,
       discount
     });
   } catch (error) {
