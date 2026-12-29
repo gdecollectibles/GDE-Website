@@ -447,6 +447,10 @@ async function sendBatch(emails) {
 const ORDERS_FROM = () => process.env.MAIL_FROM_ORDERS || "GDE Collectibles <orders@gdecollectibles.com>";
 const usd = (n) => `$${(Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 // A personalized gun's price, added up (_personalize.js): "Gun $2,600 + Name engraving $250 + Gold letters $200".
+const placedAt = (order) => ((order.items || []).some((i) => i.personal?.kind === "build") ? "on GDE Design" : "on gdecollectibles.com");
+// What is engraved; a gun built in the GDE Armory (_armorybuild.js) lists its choices instead.
+const engravedText = (p) => (p.kind === "build" ? p.details : `Engraved "${p.text}", ${p.details}`);
+const engravedHtml = (p) => (p.kind === "build" ? escHtml(p.details) : `Engraved &ldquo;${escHtml(p.text)}&rdquo;, ${escHtml(p.details)}`);
 const personalSums = (p) => [`Gun ${usd(p.gunPrice)}`, ...(p.addOns || []).map((a) => `${a.label} ${usd(a.price)}`)].join(" + ");
 
 function orderEmail(order, { guns = {} } = {}) {
@@ -491,7 +495,7 @@ function orderEmail(order, { guns = {} } = {}) {
       <td valign="top" style="font-family:Gloock,${SERIF};font-size:21px;line-height:1.3;color:${INK}">${escHtml(i.name)}</td>
       <td valign="top" align="right" style="font-family:${SERIF};font-size:16px;line-height:1.6;color:${INK};white-space:nowrap;padding-left:12px">${usd(i.listPrice ?? i.price)}</td></tr></table>
     ${facts.length ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${facts.map(escHtml).join(" · ")}</p>` : ""}
-    ${i.personal ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">Engraved &ldquo;${escHtml(i.personal.text)}&rdquo;, ${escHtml(i.personal.details)}<br>${escHtml(personalSums(i.personal))}</p>` : ""}`;
+    ${i.personal ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${engravedHtml(i.personal)}<br>${escHtml(personalSums(i.personal))}</p>` : ""}`;
   }).join("\n");
 
   const html = `<!doctype html>
@@ -549,7 +553,7 @@ function orderEmail(order, { guns = {} } = {}) {
   </td></tr>
   <tr><td class="pad" style="padding:20px 52px 30px;border-top:1px solid ${LINE};font-family:${SERIF};font-size:12px;line-height:1.6;color:${MUTED}">
     Family owned · Gun Decor Emporium LLC · <a href="${SITE}" style="color:${MUTED}">gdecollectibles.com</a><br>
-    You're getting this because you placed order ${escHtml(order.invoice)} on gdecollectibles.com.</td></tr>
+    You're getting this because you placed order ${escHtml(order.invoice)} ${placedAt(order)}.</td></tr>
 </table></td></tr>
 </table>
 </td></tr></table></body></html>`;
@@ -562,7 +566,7 @@ Your payment went through and your order is confirmed. We're truly honored that 
 
 YOUR ORDER
 Order ${order.invoice} · ${when}
-${items.map((i) => `- ${i.name}: ${usd(i.listPrice ?? i.price)}${i.personal ? `\n  Engraved "${i.personal.text}", ${i.personal.details}\n  ${personalSums(i.personal)}` : ""}`).join("\n")}
+${items.map((i) => `- ${i.name}: ${usd(i.listPrice ?? i.price)}${i.personal ? `\n  ${engravedText(i.personal)}\n  ${personalSums(i.personal)}` : ""}`).join("\n")}
 ${saved > 0 || fee ? `Subtotal: ${usd(subtotal)}\n` : ""}${saved > 0 ? `${discountName}: -${usd(saved)}\n` : ""}Shipping and insurance: Included${fee ? `\n${order.cardFee.name}: ${usd(fee)}` : ""}
 Total paid: ${usd(total)}${paidWith ? `\nPaid with ${paidWith}` : ""}
 ${ffl.length ? `\nSHIPS TO YOUR FFL DEALER\n${ffl.join("\n")}\n` : ""}
@@ -582,7 +586,7 @@ The GDE Collectibles family
 
 --
 Family owned · Gun Decor Emporium LLC · gdecollectibles.com
-You're getting this because you placed order ${order.invoice} on gdecollectibles.com.`;
+You're getting this because you placed order ${order.invoice} ${placedAt(order)}.`;
   return { subject, html, text };
 }
 
@@ -622,7 +626,7 @@ function shippedEmail(order, { guns = {} } = {}) {
     return `${photo ? `<a href="${pageUrl}"><img src="${escHtml(photo)}" width="476" alt="${escHtml(i.name)}" style="display:block;width:100%;max-width:476px;height:auto;border:0;margin:${n ? "22px" : "0"} 0 14px"></a>` : n ? `<div style="height:14px"></div>` : ""}
     <p style="margin:0;font-family:Gloock,${SERIF};font-size:21px;line-height:1.3;color:${INK}">${escHtml(i.name)}</p>
     ${facts.length ? `<p style="margin:6px 0 6px;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${facts.map(escHtml).join(" · ")}</p>` : ""}
-    ${i.personal ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">Engraved &ldquo;${escHtml(i.personal.text)}&rdquo;, ${escHtml(i.personal.details)}</p>` : ""}`;
+    ${i.personal ? `<p style="margin:6px 0 0;font-family:${SERIF};font-size:14px;line-height:1.6;color:${SOFT}">${engravedHtml(i.personal)}</p>` : ""}`;
   }).join("\n");
 
   const html = `<!doctype html>
@@ -677,7 +681,7 @@ function shippedEmail(order, { guns = {} } = {}) {
   </td></tr>
   <tr><td class="pad" style="padding:20px 52px 30px;border-top:1px solid ${LINE};font-family:${SERIF};font-size:12px;line-height:1.6;color:${MUTED}">
     Family owned · Gun Decor Emporium LLC · <a href="${SITE}" style="color:${MUTED}">gdecollectibles.com</a><br>
-    You're getting this because you placed order ${escHtml(order.invoice)} on gdecollectibles.com.</td></tr>
+    You're getting this because you placed order ${escHtml(order.invoice)} ${placedAt(order)}.</td></tr>
 </table></td></tr>
 </table>
 </td></tr></table></body></html>`;
@@ -694,7 +698,7 @@ Carrier: ${s.carrierName || ""}
 Tracking number: ${s.tracking || ""}${s.url ? `\nTrack your package: ${s.url}` : ""}
 
 WHAT'S IN THE BOX
-${items.map((i) => `- ${i.name}${i.personal ? `\n  Engraved "${i.personal.text}", ${i.personal.details}` : ""}`).join("\n")}
+${items.map((i) => `- ${i.name}${i.personal ? `\n  ${engravedText(i.personal)}` : ""}`).join("\n")}
 ${ffl.length ? `\nSHIPPED TO YOUR FFL DEALER\n${ffl.join("\n")}\n` : ""}
 WHAT HAPPENS NEXT
 I. Your dealer receives it: most packages arrive within a few business days. Your dealer will usually let you know when it's in, or you can follow it with the tracking number above.
@@ -710,7 +714,7 @@ The GDE Collectibles family
 
 --
 Family owned · Gun Decor Emporium LLC · gdecollectibles.com
-You're getting this because you placed order ${order.invoice} on gdecollectibles.com.`;
+You're getting this because you placed order ${order.invoice} ${placedAt(order)}.`;
   return { subject, html, text };
 }
 

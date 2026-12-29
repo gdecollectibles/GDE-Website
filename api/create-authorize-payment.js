@@ -6,6 +6,8 @@ const promo = require("./_promo");
 const welcomeOffer = require("./_welcome");
 const { cardFee } = require("./_cardfee");
 const personalize = require("./_personalize");
+const armory = require("./_armory");
+const armoryBuild = require("./_armorybuild");
 
 const AUTHORIZE_ENDPOINTS = {
   sandbox: "https://apitest.authorize.net/xml/v1/request.api",
@@ -122,6 +124,7 @@ function readBody(request) {
 }
 
 module.exports = async function handler(request, response) {
+  if (require("./_armory")(request, response)) return; // the GDE Armory website may send here too
   // The country the visitor is browsing from (Vercel's IP location), for the checkout page's US-only notice.
   // Only a notice: what decides a purchase is the billing and FFL address (checkCustomer).
   if (request.method === "GET") {
@@ -154,6 +157,13 @@ module.exports = async function handler(request, response) {
       const gun = inventory[checked.gun], extra = checked.personal.addOns.reduce((s, a) => s + a.price, 0);
       checked.personal.gunPrice = priceNumber(gun.price);
       inventory[id] = { ...gun, name: `${gun.name}, Personalized`, price: String(checked.personal.gunPrice + extra) };
+    }
+    // Guns built in the GDE Armory are in the cart as "ab-…", with their choices in body.designs; the price is worked out in _armorybuild.js.
+    for (const id of new Set((Array.isArray(body.cart) ? body.cart : []).filter(armoryBuild.isBuild))) {
+      const sent = body.designs && Object.hasOwn(body.designs, id) ? body.designs[id] : null, built = armoryBuild.checkBuild(sent, armory.home(request));
+      if (built.error) return response.status(built.status).json({ error: built.error });
+      personal[id] = built; pictures[id] = sent.pictures;
+      inventory[id] = { name: built.name, price: String(built.price), platform: built.platform, finish: built.finish, availability: "Made to order", soldOut: false };
     }
     if (Object.keys(personal).length > personalize.MOST_PER_ORDER) return response.status(400).json({ error: `Please order up to ${personalize.MOST_PER_ORDER} personalized guns at a time, or call us at 1-786-473-9020.` });
     const cart = [...new Set(Array.isArray(body.cart) ? body.cart : [])]
@@ -199,7 +209,9 @@ module.exports = async function handler(request, response) {
       return response.status(400).json({ error: "The cart total could not be calculated." });
     }
 
-    const origin = siteOrigin(request);
+    const origin = armory.home(request) || siteOrigin(request);
+    const unfit = Object.values(personal).some((p) => p.personal?.kind === "build") && armoryBuild.checkBuyer(body.customer);
+    if (unfit) return response.status(400).json({ error: unfit });
     const checked = checkCustomer(body.customer);
     if (checked.error) return response.status(400).json({ error: checked.error });
     const customer = checked.customer;

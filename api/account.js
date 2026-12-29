@@ -178,7 +178,7 @@ function publicOrder(order) {
     deliveredAt: progress?.deliveredAt || null,
     amount: order.amount,
     cardFee: order.cardFee?.amount > 0 ? { name: order.cardFee.name, amount: order.cardFee.amount } : null,
-    items: (order.items || []).map((i) => ({ listing: i.listing, name: i.name, price: i.price, ...(i.personal ? { engraving: `“${i.personal.text}”, ${i.personal.details}` } : {}) })),
+    items: (order.items || []).map((i) => ({ listing: i.listing, name: i.name, price: i.price, ...(i.personal ? { engraving: i.personal.kind === "build" ? i.personal.details : `“${i.personal.text}”, ${i.personal.details}` } : {}) })),
     ffl: f.fflBusiness ? { business: f.fflBusiness } : null,
     test: (order.environment || "sandbox") !== "production"
   };

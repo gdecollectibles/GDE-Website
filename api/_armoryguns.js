@@ -25,7 +25,7 @@ function cleanGun(d) {
   for (const k of GUNS) {
     const g = Object.hasOwn(d.guns, k) ? d.guns[k] : null;
     if (!g) continue;
-    if (!isObject(g) || typeof g.link !== "string" || g.link.length > 4000 || !/^#[A-Za-z0-9*._%+&=~-]*$/.test(g.link)) bad();
+    if (!isObject(g) || typeof g.link !== "string" || g.link.length > 30000 || !/^#[A-Za-z0-9*._%+&=~-]*$/.test(g.link)) bad();
     const look = {};
     for (const [n, v] of Object.entries(isObject(g.look) ? g.look : {}).slice(0, 30)) {
       if (/^[a-z]{1,16}$/i.test(n) && (typeof v === "boolean" || Number.isFinite(v) || (typeof v === "string" && /^[\w-]{0,40}$/.test(v)))) look[n] = v;

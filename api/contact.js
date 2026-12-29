@@ -45,6 +45,7 @@ function clientIp(request) {
 
 module.exports = async function handler(request, response) {
   response.setHeader("Cache-Control", "no-store");
+  if (require("./_armory")(request, response)) return; // the GDE Armory website may send here too
   // GET /api/contact?token: the spam-guard token the Contact and Piece Unique pages fetch when they open (see _formguard.js).
   if (request.method === "GET" && "token" in (request.query || {})) return response.status(200).json({ token: guard.issue() });
   if (request.method !== "POST") return response.status(405).json({ error: "Use POST." });

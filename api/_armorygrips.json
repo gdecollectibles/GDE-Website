@@ -1,0 +1,302 @@
+{
+ "ppk": {
+  "bonded-ivory": {
+   "name": "Bonded Ivory",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/walther/p/518847",
+   "part": "518847BI",
+   "price": 85,
+   "fit": "The .380 and .32 version (Fort Smith, S&W, Interarms, Manurhin). Not for the .22 (that is 240635xBI). Pick Top Engraving: None. Light filing inside may be needed.",
+   "calibers": {
+    ".22 LR": {
+     "url": "https://hrvcustoms.com/walther/p/240635",
+     "part": "240635xBI",
+     "fit": "The .22 version, for the .22 the shop calls Fort Smith made. Comes with a special stepped screw that must be used. Pick Top Engraving: None. Light filing inside may be needed."
+    }
+   }
+  },
+  "walnut": {
+   "name": "Walnut",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/walther/p/518847",
+   "part": "518847W2",
+   "price": 65,
+   "fit": "The .380 and .32 version (Fort Smith, S&W, Interarms, Manurhin). Not for the .22 (that is 240635W). Pick Top Engraving: None. Light filing inside may be needed.",
+   "calibers": {
+    ".22 LR": {
+     "url": "https://hrvcustoms.com/walther/p/240635",
+     "part": "240635W",
+     "fit": "The .22 version, for the .22 the shop calls Fort Smith made. Comes with a special stepped screw that must be used. Pick Top Engraving: None. Light filing inside may be needed."
+    }
+   }
+  },
+  "dark-walnut": {
+   "name": "Dark Walnut",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/walther/p/518847",
+   "part": "518847DW",
+   "price": 65,
+   "fit": "The .380 and .32 version (Fort Smith, S&W, Interarms, Manurhin). Not for the .22 (that is 240635xDW). Pick Top Engraving: None. Light filing inside may be needed.",
+   "calibers": {
+    ".22 LR": {
+     "url": "https://hrvcustoms.com/walther/p/240635",
+     "part": "240635xDW",
+     "fit": "The .22 version, for the .22 the shop calls Fort Smith made. Comes with a special stepped screw that must be used. Pick Top Engraving: None. Light filing inside may be needed."
+    }
+   }
+  },
+  "blackwood": {
+   "name": "Blackwood",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/walther/p/518847",
+   "part": "518847B",
+   "price": 65,
+   "fit": "The .380 and .32 version (Fort Smith, S&W, Interarms, Manurhin). Not for the .22 (that is 240635B). Pick Top Engraving: None. Light filing inside may be needed.",
+   "calibers": {
+    ".22 LR": {
+     "url": "https://hrvcustoms.com/walther/p/240635",
+     "part": "240635B",
+     "fit": "The .22 version, for the .22 the shop calls Fort Smith made. Comes with a special stepped screw that must be used. Pick Top Engraving: None. Light filing inside may be needed."
+    }
+   }
+  },
+  "redwood": {
+   "name": "Redwood",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/walther/p/518847",
+   "part": "518847RW",
+   "price": 65,
+   "fit": "The .380 and .32 version (Fort Smith, S&W, Interarms, Manurhin). Not for the .22 (that is 240635RW). Pick Top Engraving: None. Light filing inside may be needed.",
+   "calibers": {
+    ".22 LR": {
+     "url": "https://hrvcustoms.com/walther/p/240635",
+     "part": "240635RW",
+     "fit": "The .22 version, for the .22 the shop calls Fort Smith made. Comes with a special stepped screw that must be used. Pick Top Engraving: None. Light filing inside may be needed."
+    }
+   }
+  },
+  "checkered-black": {
+   "name": "Black Checkered",
+   "maker": "LOK Grips",
+   "shop": "LOK Grips",
+   "url": "https://lokgrips.com/walther-ppk-s-checkered/",
+   "part": "WPPKSC-B",
+   "price": 74.95,
+   "fit": "Color Black. For the current Fort Smith .380 only: the shop says it may not work on S&W and Interarms guns. Not for the .22. Made on demand, usually ships in 3 to 5 business days."
+  }
+ },
+ "eagle": {
+  "smooth-black": {
+   "name": "Black Smooth",
+   "maker": "Hogue",
+   "shop": "Hogue",
+   "url": "https://www.hogueinc.com/desert-eagle-black-g10",
+   "part": "03169",
+   "price": 59.97,
+   "normalPrice": 99.95,
+   "fit": "Mark I, VII and XIX in .357, .41, .44 and .50 AE."
+  },
+  "checkered-black": {
+   "name": "Black Checkered",
+   "maker": "Hogue",
+   "shop": "Hogue",
+   "url": "https://www.hogueinc.com/desert-eagle-checkered-black-g10",
+   "part": "03179",
+   "price": 107.96,
+   "normalPrice": 119.95,
+   "fit": "Mark I, VII and XIX in .357, .41, .44 and .50 AE."
+  },
+  "scales-black": {
+   "name": "Black Scales",
+   "maker": "Hogue",
+   "shop": "Hogue",
+   "url": "https://www.hogueinc.com/desert-eagle-piranha-grip-g10-solid-black",
+   "part": "03139",
+   "price": 98.96,
+   "normalPrice": 109.95,
+   "fit": "Hogue calls it Piranha, Solid Black. Mark I, VII and XIX in .357, .41, .44 and .50 AE."
+  },
+  "layered-gray": {
+   "name": "Black and Gray",
+   "maker": "Hogue",
+   "shop": "Hogue",
+   "url": "https://www.hogueinc.com/desert-eagle-g10-g-mascus-black-gray",
+   "part": "03167-BLKGRY",
+   "price": 98.96,
+   "normalPrice": 109.95,
+   "fit": "Hogue calls it G-Mascus Black/Gray, the smooth one. Mark I, VII and XIX in .357, .41, .44 and .50 AE. The pattern is different on every set."
+  },
+  "fancy-wood": {
+   "name": "Wood",
+   "maker": "Magnum Research",
+   "shop": "Kahr Firearms Group",
+   "url": "https://shopkahrfirearmsgroup.com/grips/magnum-research-desert-eagle-wood-grips.asp",
+   "part": "DEP815",
+   "price": 126,
+   "fit": "The page does not name the Mark XIX: check before buying. Not DEP815GE, which has a gold eagle logo. The shop takes no orders from California for now. The grain is different on every set."
+  }
+ },
+ "glock": {
+  "match": {
+   "name": "Scroll Engraved",
+   "buy": false
+  },
+  "factory": {
+   "name": "Factory Texture",
+   "buy": false
+  },
+  "leather-black": {
+   "name": "Black Leather Look Wrap",
+   "covers": true,
+   "maker": "LOK Grips",
+   "shop": "LOK Grips",
+   "url": "https://lokgrips.com/grip-tape/grip-tape-for-glock-19-pistols-19-23-25-32-38-44-49/",
+   "part": "G19-GT",
+   "price": 15.95,
+   "normalPrice": 19.95,
+   "fit": "Pick Hide (faux leather) and the gun's Gen (1 to 6), no backstrap. Stick-on, two pieces. Made on demand, ships in 2 to 3 business days."
+  },
+  "rubber-black": {
+   "name": "Black Rubber Wrap",
+   "covers": true,
+   "maker": "Talon Grips",
+   "shop": "Talon Grips",
+   "url": "https://talongungrips.com/gun-grips/pistol-grips/glock/19-23-25-32-38/",
+   "part": null,
+   "price": 24.99,
+   "highestPrice": 29.99,
+   "fit": "Pick Rubber, Black, the gun's Gen, no backstrap. Stick-on. No part number in the report."
+  },
+  "rubber-tan": {
+   "name": "Tan Rubber Wrap",
+   "covers": true,
+   "maker": "Talon Grips",
+   "shop": "Talon Grips",
+   "url": "https://talongungrips.com/gun-grips/pistol-grips/glock/19-23-25-32-38/",
+   "part": null,
+   "price": 24.99,
+   "highestPrice": 29.99,
+   "fit": "Pick Rubber, Moss, the gun's Gen, no backstrap. Stick-on. No part number in the report."
+  },
+  "sleeve-black": {
+   "name": "Black Rubber Sleeve",
+   "covers": true,
+   "maker": "Hogue",
+   "shop": "Hogue",
+   "url": "https://www.hogueinc.com/handall-beavertail-grip-sleeve-black-glock-19-23-32-38-gen-1-2-5",
+   "part": "17050",
+   "price": 17.06,
+   "normalPrice": 18.95,
+   "fit": "HandALL Beavertail rubber sleeve. The shop's page says Gen 1, 2, 5 and 6 (seen Dec 28); its browser title still says 1, 2 and 5: check before buying. Pulls on, no glue."
+  }
+ },
+ "g43x": {
+  "match": {
+   "name": "Scroll Engraved",
+   "buy": false
+  },
+  "factory": {
+   "name": "Factory Texture",
+   "buy": false
+  },
+  "leather-black": {
+   "name": "Black Leather Look Wrap",
+   "covers": true,
+   "maker": "LOK Grips",
+   "shop": "LOK Grips",
+   "url": "https://lokgrips.com/grip-tape/grip-tape-for-glock-43x-pistols-43x-48/",
+   "part": null,
+   "price": 15.95,
+   "normalPrice": 19.95,
+   "fit": "Pick Hide (faux leather). For the Glock 43X and 48. Stick-on, two pieces. Price from a search result on Dec 29: check before buying."
+  },
+  "rubber-black": {
+   "name": "Black Rubber Wrap",
+   "covers": true,
+   "maker": "Talon Grips",
+   "shop": "Talon Grips",
+   "url": "https://talongungrips.com/gun-grips/pistol-grips/glock/43x-48/",
+   "part": "385R",
+   "price": 19.99,
+   "highestPrice": 29.99,
+   "fit": "Pick Rubber-Black. For the 43X, 43X MOS, 48 and 48 MOS. Stick-on. Price of other shops: check at Talon before buying."
+  },
+  "rubber-tan": {
+   "name": "Tan Rubber Wrap",
+   "covers": true,
+   "maker": "Talon Grips",
+   "shop": "Talon Grips",
+   "url": "https://talongungrips.com/gun-grips/pistol-grips/glock/43x-48/",
+   "part": "385M",
+   "price": 19.99,
+   "highestPrice": 29.99,
+   "fit": "Pick Rubber-Moss. For the 43X, 43X MOS, 48 and 48 MOS. Stick-on. Price of other shops: check at Talon before buying."
+  },
+  "sleeve-black": {
+   "name": "Black Rubber Sleeve",
+   "covers": true,
+   "maker": "Hogue",
+   "shop": "Hogue",
+   "url": "https://www.hogueinc.com/grips/glock/43x-48/handall-beavertail-grip-sleeves",
+   "part": "18210",
+   "price": 14.95,
+   "fit": "HandALL Beavertail rubber sleeve for the Glock 43X and 48. Pulls on, no glue."
+  }
+ },
+ "python": {
+  "python-wood": {
+   "name": "Checkered Walnut",
+   "buy": false
+  },
+  "python-ivory": {
+   "name": "Bonded Ivory",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc1003",
+   "part": "SQ9018522BI (silver) or SQ2615585BI (gold)",
+   "price": 160,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel, gold when they are 24K gold. Pattern: Checkered. Python of every year, Anaconda 2021 and later. The shop calls the shape FFT Oversize Extended Target, about 1/4 inch more to hold than usual; Colt's own grip on the 3D gun is drawn, not measured against it. A new steel screw comes with it. Made after the order."
+  },
+  "python-blackwood": {
+   "name": "Blackwood",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc1003",
+   "part": "SQ6341653BW (silver) or SQ4435823BW (gold)",
+   "price": 145,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel, gold when they are 24K gold. Pattern: Checkered. Python of every year, Anaconda 2021 and later. The shop calls the shape FFT Oversize Extended Target, about 1/4 inch more to hold than usual; Colt's own grip on the 3D gun is drawn, not measured against it. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it. Made after the order."
+  },
+  "python-redwood": {
+   "name": "Redwood",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc1003",
+   "part": "SQ3567673RW (silver) or SQ3262560RW (gold)",
+   "price": 145,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel, gold when they are 24K gold. Pattern: Checkered. Python of every year, Anaconda 2021 and later. The shop calls the shape FFT Oversize Extended Target, about 1/4 inch more to hold than usual; Colt's own grip on the 3D gun is drawn, not measured against it. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it. Made after the order."
+  },
+  "python-dark-walnut": {
+   "name": "Dark Walnut",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc1003",
+   "part": "SQ6638703DW (silver) or SQ4106842DW (gold)",
+   "price": 145,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel, gold when they are 24K gold. Pattern: Checkered. Python of every year, Anaconda 2021 and later. The shop calls the shape FFT Oversize Extended Target, about 1/4 inch more to hold than usual; Colt's own grip on the 3D gun is drawn, not measured against it. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it. Made after the order."
+  },
+  "python-blue": {
+   "name": "Blue and Black Wood",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc1003",
+   "part": "SQ4135047BB (silver) or SQ8652782BB (gold)",
+   "price": 145,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel, gold when they are 24K gold. Pattern: Checkered. Python of every year, Anaconda 2021 and later. The shop calls the shape FFT Oversize Extended Target, about 1/4 inch more to hold than usual; Colt's own grip on the 3D gun is drawn, not measured against it. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it. Made after the order."
+  }
+ }
+}

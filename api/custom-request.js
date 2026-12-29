@@ -28,7 +28,7 @@ const DESIGNS = { own: "Their own design", gde: "GDE designs it", collection: "S
 const COLLECTIONS = ["The Capitol", "Remember the Alamo", "Nitrate Blue", "US Constitution", "Mt. Rushmore", "USS Constitution",
   "America's 250 Anniversary", "Donald J Trump", "El Alamo", "Scrolls"];
 const PLACEMENTS = ["Slide, left side", "Slide, right side", "Top of the slide", "Frame", "Grips", "Everywhere"];
-const FINISHES = ["Polished Steel", "Gold", "Nitrate Blue", "Polished Steel + Gold"];
+const FINISHES = ["Polished Steel", "Gold", "Nitrate Blue", "Rose Gold", "Polished Steel + Gold"];
 const ACCENTS = ["Polished Steel", "Gold", "Nitrate Blue"]; // trigger, sight, hammer, etc.
 const BUDGETS = ["Under $3,000", "$3,000 to $5,000", "$5,000 to $8,000", "Over $8,000", "Not sure yet"];
 const PREFERENCES = ["Call", "Text", "Email"];
@@ -63,6 +63,7 @@ function clientIp(request) {
 
 module.exports = async function handler(request, response) {
   response.setHeader("Cache-Control", "no-store");
+  if (require("./_armory")(request, response)) return; // the GDE Armory website may send here too
   if (request.method !== "POST") return response.status(405).json({ error: "Use POST." });
   if (!/^application\/json\b/i.test(String(request.headers["content-type"] || ""))) return response.status(415).json({ error: "Send JSON." });
   if (!store.configured()) return response.status(503).json({ error: "The form is not working right now. Please call or email us instead." });
@@ -90,7 +91,7 @@ module.exports = async function handler(request, response) {
       gunDetails: clean(body.gunDetails, 300),
       design,
       collection: design === "collection" ? one(body.collection, COLLECTIONS) : "",
-      message: clean(body.message, 5000),
+      message: require("./_armorygrips").inRequest(clean(body.message, 30000)), // which grips GDE buys for a gun of the Armory; 30000 letters, so the link of a large drawing stays whole
       text: clean(body.text, 300),
       placement: list(body.placement, PLACEMENTS).join(", "),
       slide: one(body.slide, FINISHES),
