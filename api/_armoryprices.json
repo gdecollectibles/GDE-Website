@@ -1655,11 +1655,8 @@
    ],
    "grip": {
     "cobra-wood": 0,
-    "cobra-ivory": 375,
-    "cobra-blackwood": 300,
-    "cobra-redwood": 300,
-    "cobra-dark-walnut": 300,
-    "cobra-blue": 300
+    "cobra-rubber": 75,
+    "cobra-goncalo": 175
    },
    "slide": {
     "steel": {
@@ -3387,11 +3384,8 @@
   "guns.g43x.slide.rose.steelText.right",
   "guns.g43x.slide.rose.steelText.front",
   "guns.g43x.slide.rose.steelText.topRear",
-  "guns.cobra.grip.cobra-ivory",
-  "guns.cobra.grip.cobra-blackwood",
-  "guns.cobra.grip.cobra-redwood",
-  "guns.cobra.grip.cobra-dark-walnut",
-  "guns.cobra.grip.cobra-blue",
+  "guns.cobra.grip.cobra-rubber",
+  "guns.cobra.grip.cobra-goncalo",
   "guns.cobra.slide.steel.base",
   "guns.cobra.slide.steel.frame.steel",
   "guns.cobra.slide.steel.frame.blue",
