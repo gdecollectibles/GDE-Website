@@ -4,11 +4,13 @@ const PRICES = require("./_armoryprices.json");
 // grips that do not fit a caliber, and the one the gun gets then. The .22 PPK/S needs another version of the grips; LOK makes the checkered one for the .380 only (docs/armory-website/grips-to-buy.md)
 const NOT_FOR = { ppk: { ".22 LR": { "checkered-black": "blackwood" } } }, calKey = (c) => String(c).replace(/\W/g, ""); // ".22 LR" is 22LR in the price list
 const own = (o, k) => (o && typeof k === "string" && Object.hasOwn(o, k) ? o[k] : undefined);
-const METAL = { steel: "Polished Steel", blue: "Nitrate Blue", gold: "24K Gold", rose: "Rose Gold" }, FRAME = { ...METAL, black: "Black Polymer" }; // the frame of the Glock is always black polymer
+// Is rose gold sold? Off for now (user, Dec 29). The one switch for the page, its texts and the shop, see norose.mjs of armory-website.
+const ROSE = false;
+const METAL = { steel: "Polished Steel", blue: "Nitrate Blue", gold: "24K Gold", ...(ROSE && { rose: "Rose Gold" }) }, FRAME = { ...METAL, black: "Black Polymer" }; // the frame of the Glock is always black polymer
 // Rose gold (user, Dec 29) goes wherever 24K gold goes, except on the accents (user, Dec 24): the whole gun, scrolls and letters on steel. GOLDS = the metals that are put on top of steel, with their word in a line of the price
-const GOLDS = { gold: "gold", rose: "rose gold" }, golden = (k) => !!own(GOLDS, k);
+const GOLDS = { gold: "gold", ...(ROSE && { rose: "rose gold" }) }, golden = (k) => !!own(GOLDS, k);
 // The letters can have more colors than the scrolls (user, Dec 29): which ones on which metal, besides its own. The same table is in goldtext.mjs of armory-website. TEXTS = the colors with a price of their own (goldText, roseText, steelText), with their word in a line of the price
-const LETTERS_ON = { steel: ["gold", "rose"], blue: ["gold"], gold: ["rose", "steel"], rose: ["gold", "steel"] }, TEXTS = { ...GOLDS, steel: "steel" }, isText = (k) => !!own(TEXTS, k), lettersGo = (letters, metal) => metal === letters || (own(LETTERS_ON, metal) || []).includes(letters);
+const LETTERS_ON = ROSE ? { steel: ["gold", "rose"], blue: ["gold"], gold: ["rose", "steel"], rose: ["gold", "steel"] } : { steel: ["gold"], blue: ["gold"], gold: ["steel"] }, TEXTS = { ...GOLDS, steel: "steel" }, isText = (k) => !!own(TEXTS, k), lettersGo = (letters, metal) => metal === letters || (own(LETTERS_ON, metal) || []).includes(letters);
 const PATTERN = { plain: "No scrolls", american: "American Scroll", leaf: "Leaf Scroll", samantha: "Samantha Scroll", nofrost: "No Frost", hand: "Hand Engraving", borders: "With Borders", scroll3: "Scroll 3", maple: "Maple Leaf", ppk: "PPK Scroll", python: "Python Scroll" }, ONLY_ON = { python: "python" }; // a scroll that is only on one gun
 const GRIP = { wood: "Wood", pearl: "White Pearl", black: "Black Pearl", smoke: "Smoke", tortoise: "Tortoise", blue: "Blue Pearl", burgundy: "Burgundy", "gold-eagle": "Gold Eagle", "black-eagle": "Black Eagle", flag: "Flag & Eagle", liberty: "Liberty" }; // White is off the 1911 (user, Dec 28)
 // The other guns have grips of their own, and only those: the ones GDE buys (user, Dec 27); on the Glock also the scroll cut into the polymer (match) and the grip as it comes (factory). The same keys and names are in src/grips/products.json of armory-website.
