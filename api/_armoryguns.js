@@ -9,7 +9,7 @@
 const crypto = require("node:crypto");
 const store = require("./_store");
 
-const MOST = 60, MAX_BYTES = 300 * 1024, GUNS = ["1911", "ppk", "eagle"], TOMBSTONES = 100;
+const MOST = 60, MAX_BYTES = 300 * 1024, GUNS = ["1911", "ppk", "eagle", "python", "g43x", "cobra"], TOMBSTONES = 100;
 const ID = /^[a-z0-9]{16,32}$/;
 const listKey = (email) => `gde:armory:guns:${email}`, gunKey = (email, id) => `gde:armory:gun:${email}:${id}`;
 const parse = (v) => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
