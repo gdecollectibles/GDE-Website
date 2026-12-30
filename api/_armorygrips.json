@@ -298,5 +298,56 @@
    "price": 145,
    "fit": "13 mm medallions on both sides: silver when the accents are steel, gold when they are 24K gold. Pattern: Checkered. Python of every year, Anaconda 2021 and later. The shop calls the shape FFT Oversize Extended Target, about 1/4 inch more to hold than usual; Colt's own grip on the 3D gun is drawn, not measured against it. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it. Made after the order."
   }
+ },
+ "cobra": {
+  "cobra-wood": {
+   "name": "Laminated Wood",
+   "buy": false
+  },
+  "cobra-ivory": {
+   "name": "Bonded Ivory",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc2001",
+   "part": "BC2001SMSBI (silver) or BC2001SMGBI (gold)",
+   "price": 180,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel or blue, gold when they are 24K gold. Pattern: Stippled. King Cobra 2019 and later, Cobra 2017 and later, Viper 2024 and later, not the older King Cobra or D frames; choose the 357/38 model. The shop calls the shape FFT Target; Colt's own grip on the 3D gun is drawn, not measured against it. A gun that came with rubber grips needs an alignment pin. A new steel screw comes with it."
+  },
+  "cobra-blackwood": {
+   "name": "Blackwood",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc2001",
+   "part": "BC2001SMSBW (silver) or BC2001SMGBW (gold)",
+   "price": 145,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel or blue, gold when they are 24K gold. Pattern: Stippled. King Cobra 2019 and later, Cobra 2017 and later, Viper 2024 and later, not the older King Cobra or D frames; choose the 357/38 model. The shop calls the shape FFT Target; Colt's own grip on the 3D gun is drawn, not measured against it. A gun that came with rubber grips needs an alignment pin. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it."
+  },
+  "cobra-redwood": {
+   "name": "Redwood",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc2001",
+   "part": "BC2001SMSRW (silver) or BC2001SMGRW (gold)",
+   "price": 145,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel or blue, gold when they are 24K gold. Pattern: Stippled. King Cobra 2019 and later, Cobra 2017 and later, Viper 2024 and later, not the older King Cobra or D frames; choose the 357/38 model. The shop calls the shape FFT Target; Colt's own grip on the 3D gun is drawn, not measured against it. A gun that came with rubber grips needs an alignment pin. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it."
+  },
+  "cobra-dark-walnut": {
+   "name": "Dark Walnut",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc2001",
+   "part": "BC2001SMSDW (silver) or BC2001SMGDW (gold)",
+   "price": 145,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel or blue, gold when they are 24K gold. Pattern: Stippled. King Cobra 2019 and later, Cobra 2017 and later, Viper 2024 and later, not the older King Cobra or D frames; choose the 357/38 model. The shop calls the shape FFT Target; Colt's own grip on the 3D gun is drawn, not measured against it. A gun that came with rubber grips needs an alignment pin. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it."
+  },
+  "cobra-blue": {
+   "name": "Blue and Black Wood",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc2001",
+   "part": "BC2001SMSBB (silver) or BC2001SMGBB (gold)",
+   "price": 145,
+   "fit": "13 mm medallions on both sides: silver when the accents are steel or blue, gold when they are 24K gold. Pattern: Stippled. King Cobra 2019 and later, Cobra 2017 and later, Viper 2024 and later, not the older King Cobra or D frames; choose the 357/38 model. The shop calls the shape FFT Target; Colt's own grip on the 3D gun is drawn, not measured against it. A gun that came with rubber grips needs an alignment pin. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it."
+  }
  }
 }
