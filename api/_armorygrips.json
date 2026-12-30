@@ -349,5 +349,17 @@
    "price": 145,
    "fit": "13 mm medallions on both sides: silver when the accents are steel or blue, gold when they are 24K gold. Pattern: Stippled. King Cobra 2019 and later, Cobra 2017 and later, Viper 2024 and later, not the older King Cobra or D frames; choose the 357/38 model. The shop calls the shape FFT Target; Colt's own grip on the 3D gun is drawn, not measured against it. A gun that came with rubber grips needs an alignment pin. Layered wood, colored: the name is the color, not the kind of wood. A new steel screw comes with it."
   }
+ },
+ "wasr": {
+  "wasr-wood": {
+   "name": "Factory Wood",
+   "buy": false
+  }
+ },
+ "krink": {
+  "krink-voodoo": {
+   "name": "Voodoo Wood",
+   "buy": false
+  }
  }
 }
