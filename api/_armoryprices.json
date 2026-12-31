@@ -10,6 +10,10 @@
     ".38 Super",
     "9mm"
    ],
+   "magazine": {
+    "engraved": 100,
+    "gold": 150
+   },
    "slide": {
     "steel": {
      "base": 2100,
@@ -388,6 +392,10 @@
     "9mm",
     ".45 ACP"
    ],
+   "magazine": {
+    "engraved": 100,
+    "gold": 150
+   },
    "slide": {
     "steel": {
      "base": 2100,
@@ -727,6 +735,10 @@
     ".380 ACP",
     ".22 LR"
    ],
+   "magazine": {
+    "engraved": 100,
+    "gold": 150
+   },
    "grip": {
     "bonded-ivory": 175,
     "walnut": 125,
@@ -976,6 +988,10 @@
     ".44 Magnum",
     ".357 Magnum"
    ],
+   "magazine": {
+    "engraved": 100,
+    "gold": 150
+   },
    "grip": {
     "smooth-black": 200,
     "checkered-black": 250,
@@ -1433,6 +1449,10 @@
    "calibers": [
     "9mm"
    ],
+   "magazine": {
+    "engraved": 100,
+    "gold": 150
+   },
    "grip": {
     "match": 50,
     "factory": 0,
@@ -1656,7 +1676,13 @@
    "grip": {
     "cobra-wood": 0,
     "cobra-rubber": 75,
-    "cobra-goncalo": 175
+    "cobra-goncalo": 175,
+    "cobra-crimson": 325,
+    "cobra-ivory-scales": 475,
+    "cobra-red-pearl": 700,
+    "cobra-black-pearl": 625,
+    "cobra-white": 625,
+    "cobra-antique-pearl": 625
    },
    "slide": {
     "steel": {
@@ -1918,6 +1944,10 @@
    "calibers": [
     "7.62x39mm"
    ],
+   "magazine": {
+    "engraved": 100,
+    "gold": 150
+   },
    "grip": {
     "wasr-wood": 0
    },
@@ -2190,8 +2220,13 @@
   "krink": {
    "name": "Krink",
    "calibers": [
-    ".300 BLK"
+    ".300 BLK",
+    "7.62x39mm"
    ],
+   "magazine": {
+    "engraved": 100,
+    "gold": 150
+   },
    "grip": {
     "krink-voodoo": 0
    },
@@ -3386,6 +3421,12 @@
   "guns.g43x.slide.rose.steelText.topRear",
   "guns.cobra.grip.cobra-rubber",
   "guns.cobra.grip.cobra-goncalo",
+  "guns.cobra.grip.cobra-crimson",
+  "guns.cobra.grip.cobra-ivory-scales",
+  "guns.cobra.grip.cobra-red-pearl",
+  "guns.cobra.grip.cobra-black-pearl",
+  "guns.cobra.grip.cobra-white",
+  "guns.cobra.grip.cobra-antique-pearl",
   "guns.cobra.slide.steel.base",
   "guns.cobra.slide.steel.frame.steel",
   "guns.cobra.slide.steel.frame.blue",
@@ -4204,6 +4245,13 @@
   "guns.krink.slide.rose.text.highLeft",
   "guns.krink.slide.rose.goldText.highLeft",
   "guns.krink.slide.rose.steelText.highLeft",
-  "guns.krink.grip.krink-voodoo"
+  "guns.krink.grip.krink-voodoo",
+  "guns.1911.magazine.gold",
+  "guns.cmdr.magazine.gold",
+  "guns.ppk.magazine.gold",
+  "guns.eagle.magazine.gold",
+  "guns.g43x.magazine.gold",
+  "guns.wasr.magazine.gold",
+  "guns.krink.magazine.gold"
  ]
 }

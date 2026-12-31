@@ -323,6 +323,60 @@
    "price": 71.96,
    "normalPrice": 79.95,
    "fit": "For the Cobra, King Cobra and Viper after 2020 (small frame). One piece with finger grooves, held by a screw at the bottom; no medallions, so the same one for every metal. On the real one the metal strap at the back of the frame can also be seen from the side; on the 3D gun only from behind (user, December 30). Smooth hardwood. In stock on December 30."
+  },
+  "cobra-crimson": {
+   "name": "Crimson Checkered",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/bc2002",
+   "part": "Ask first: Deep Crimson is in the picture but not in the list of colors",
+   "price": 155,
+   "fit": "Half-inch (13 mm) Colt medallions on both sides: silver when the accents are steel, gold when they are 24K gold; the 15 mm ones do not fit. For the King Cobra from 2019, the Cobra from 2017 and the Viper from 2024. Made after the order: about 1.5 to 3 weeks. Finger grooves, checkered, laminated wood in Deep Crimson. The color is only in the picture on the page, not in its list: write to the shop before ordering. Without medallions $130."
+  },
+  "cobra-ivory-scales": {
+   "name": "Ivory Cobra, Scales",
+   "maker": "Netticks",
+   "shop": "Hudson River Valley Customs",
+   "url": "https://hrvcustoms.com/buy-now/p/32786",
+   "part": "32786MBI",
+   "price": 230,
+   "fit": "Half-inch (13 mm) Colt medallions on both sides: silver when the accents are steel, gold when they are 24K gold; the 15 mm ones do not fit. For the King Cobra from 2019, the Cobra from 2017 and the Viper from 2024. Made after the order: about 1.5 to 3 weeks. Bonded ivory with a king cobra over dragon scales. Without medallions $200 (32786BI)."
+  },
+  "cobra-red-pearl": {
+   "name": "Red Pearl Checkered",
+   "maker": "Eagle Grips",
+   "shop": "Eagle Grips",
+   "url": "https://www.eaglegrips.com/2019-king-cobra-revolver-grips/1633-18352-2019-king-cobra-classic-kirinite-red-pearl-grips.html",
+   "part": "CO61-CLKP-RPCH-NI-RS (silver horse)",
+   "price": 343.95,
+   "fit": "Kirinite, two halves with a screw and a raised horse on both sides. Silver horse and nickel screw when the accents are steel, gold horse and brass screw when they are 24K gold: choose them on the page. For the King Cobra, Cobra and Viper from 2017 on (small frame). On the real one the metal strap at the back can also be seen from the side; on the 3D gun only from behind (user, December 30). Made after the order: 4 to 6 weeks. Checkered."
+  },
+  "cobra-black-pearl": {
+   "name": "Black Pearl",
+   "maker": "Eagle Grips",
+   "shop": "Eagle Grips",
+   "url": "https://www.eaglegrips.com/2019-king-cobra-revolver-grips/1638-19041-2019-king-cobra-kirinite-black-pearl-classic-grips.html",
+   "part": "CO61-CLKP-BPSM-NI-RS (silver horse)",
+   "price": 303.95,
+   "fit": "Kirinite, two halves with a screw and a raised horse on both sides. Silver horse and nickel screw when the accents are steel, gold horse and brass screw when they are 24K gold: choose them on the page. For the King Cobra, Cobra and Viper from 2017 on (small frame). On the real one the metal strap at the back can also be seen from the side; on the 3D gun only from behind (user, December 30). Made after the order: 6 to 8 weeks. Smooth."
+  },
+  "cobra-white": {
+   "name": "Polished White",
+   "maker": "Eagle Grips",
+   "shop": "Eagle Grips",
+   "url": "https://www.eaglegrips.com/2019-king-cobra-revolver-grips/1644-19066-2019-king-cobra-kirinite-presentation-white-classic-grips.html",
+   "part": "CO61-CLKO-PWSM-NI-RS (silver horse)",
+   "price": 303.95,
+   "fit": "Kirinite, two halves with a screw and a raised horse on both sides. Silver horse and nickel screw when the accents are steel, gold horse and brass screw when they are 24K gold: choose them on the page. For the King Cobra, Cobra and Viper from 2017 on (small frame). On the real one the metal strap at the back can also be seen from the side; on the 3D gun only from behind (user, December 30). Made after the order: 6 to 8 weeks. Smooth."
+  },
+  "cobra-antique-pearl": {
+   "name": "Antique Pearl",
+   "maker": "Eagle Grips",
+   "shop": "Eagle Grips",
+   "url": "https://www.eaglegrips.com/2019-king-cobra-revolver-grips/1645-19082-2019-king-cobra-kirinite-antique-pearl-classic-grips.html",
+   "part": "CO61-CLKP-APSM-NI-RS (silver horse)",
+   "price": 303.95,
+   "fit": "Kirinite, two halves with a screw and a raised horse on both sides. Silver horse and nickel screw when the accents are steel, gold horse and brass screw when they are 24K gold: choose them on the page. For the King Cobra, Cobra and Viper from 2017 on (small frame). On the real one the metal strap at the back can also be seen from the side; on the 3D gun only from behind (user, December 30). Made after the order: 4 to 6 weeks. Smooth."
   }
  },
  "wasr": {
