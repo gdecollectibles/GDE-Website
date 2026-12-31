@@ -70,11 +70,11 @@ async function useCode(what, email, ticket, code) {
 }
 
 function codeEmail(to, code, kind) {
-  const why = { signup: "Enter this code in the GDE Armory to finish creating your account:", known: "You already have a GDE account with this email. Enter this code in the GDE Armory to sign in and use the password you just typed:", reset: "Enter this code in the GDE Armory to set a new password:" }[kind];
-  const end = `It works for ${MINUTES} minutes. If you didn't ask for this, you can ignore this email. Your account works on the GDE Armory and on gdecollectibles.com.`;
-  const subject = kind === "reset" ? `${code} is your GDE password reset code` : `${code} is your GDE Armory code`;
+  const why = { signup: "Enter this code on GDE Design to finish creating your account:", known: "You already have a GDE account with this email. Enter this code on GDE Design to sign in and use the password you just typed:", reset: "Enter this code on GDE Design to set a new password:" }[kind];
+  const end = `It works for ${MINUTES} minutes. If you didn't ask for this, you can ignore this email. Your account works on GDE Design and on gdecollectibles.com.`;
+  const subject = kind === "reset" ? `${code} is your GDE password reset code` : `${code} is your GDE Design code`;
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:460px;margin:0 auto;padding:32px 24px;color:#111">
-    <p style="font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#777;margin:0 0 18px">GDE Armory</p>
+    <p style="font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#777;margin:0 0 18px">GDE Design</p>
     <p style="font-size:15px;line-height:1.6;margin:0 0 22px">${why}</p>
     <p style="font-size:34px;letter-spacing:.3em;font-weight:bold;margin:0 0 22px">${code}</p>
     <p style="font-size:13px;line-height:1.6;color:#777;margin:0">${end}</p>
