@@ -494,6 +494,7 @@
       ${items}
       ${o.shipment ? `<div class="gde-order-ship">${o.stage === "delivered" ? "Delivered to your dealer" : `Shipped ${day(o.shipment.shippedAt)}`} · ${esc(o.shipment.carrierName)} <a href="${esc(o.shipment.url)}" target="_blank" rel="noopener">${esc(o.shipment.tracking)}</a></div>`
         : o.stage === "making" ? `<div class="gde-order-ship">It usually ships in 2 to 4 weeks, and we'll email you the tracking number. <a href="/contact">Ask for an update</a></div>` : ""}
+      ${o.tax ? `<div class="gde-order-fee"><span>${esc(o.tax.name)}</span><b>${money(o.tax.amount)}</b></div>` : ""}
       ${o.cardFee ? `<div class="gde-order-fee"><span>${esc(o.cardFee.name)}</span><b>${money(o.cardFee.amount)}</b></div>` : ""}
       <div class="gde-order-foot"><span>${o.ffl?.business ? `Transfer to ${esc(o.ffl.business)}` : "FFL transfer"}${o.test ? " · test order" : ""}</span><span>Total <strong>${money(o.amount)}</strong></span></div>
     </article>`;

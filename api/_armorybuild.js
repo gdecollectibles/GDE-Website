@@ -108,6 +108,8 @@ function partsOf(gun, b) {
 }
 
 // The card processing fee (user, Dec 27: 3% on both checkouts), for the page to show. The shop's own api/_cardfee.js decides what is charged; apply.mjs stops when the two rates differ, and the shop takes no payment when the page showed another total.
+// The tax (user, Jan 1, 2027: "add 7% taxes"), on the price of the guns, not on the card fee. Only on guns built on GDE Design. TAX_STATES = null: every order; ["Florida"]: only when the FFL dealer, where the gun is shipped to, is there.
+const TAX = 7, TAX_STATES = null, taxOn = (total, state) => ({ percent: TAX, name: `Tax (${TAX}%)`, amount: !TAX_STATES || TAX_STATES.includes(String(state || "")) ? Math.round(Math.round(total * 100) * TAX / 100) / 100 : 0 });
 const CARD_FEE = 3, feeOn = (total) => ({ percent: CARD_FEE, name: `Card processing fee (${CARD_FEE}%)`, amount: Math.round(Math.round(total * 100) * CARD_FEE / 100) / 100 });
 
 // b = the choices as the Armory keeps them -> { ok, total, fee, lines: [[what, price, kind]], missing: [what has no price], cannot: true when GDE cannot make it }. total = the price of the gun, fee = the card processing fee on it
@@ -212,4 +214,4 @@ function checkBuyer(customer, now = Date.now()) {
   if (!/^\d{4}-\d\d-\d\d$/.test(say("dob")) || !(Date.parse(say("dob")) >= Date.parse("1900-01-01")) || say("dob") > last) return "You must be at least 21 years old to buy a gun.";
   return c.termsAccepted ? null : "Please accept the terms.";
 }
-module.exports = { NOT_FOR, checkBuyer, quote, feeOn, PART, NAMES: { METAL, PATTERN, GRIP, GRIPS, PLACE }, CARD_FEE, confirmed: PRICES.confirmed === true, calibers: (gun) => own(PRICES.guns, String(gun))?.calibers ?? [], isBuild, checkBuild };
+module.exports = { NOT_FOR, checkBuyer, quote, feeOn, taxOn, TAX_STATES, PART, NAMES: { METAL, PATTERN, GRIP, GRIPS, PLACE }, CARD_FEE, confirmed: PRICES.confirmed === true, calibers: (gun) => own(PRICES.guns, String(gun))?.calibers ?? [], isBuild, checkBuild };

@@ -50,8 +50,8 @@ function priceNumber(value) {
 const dollars = (n) => `$${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 // The order's words on Authorize.net's payment page (255 letters at most); the fee always stays readable at the end.
-function withFee(text, fee) {
-  const end = `. Includes ${fee.name.toLowerCase()}: ${dollars(fee.amount)}`;
+function withFee(text, fee, tax) {
+  const end = `. Includes ${tax?.amount ? `${tax.name.toLowerCase()}: ${dollars(tax.amount)}, ` : ""}${fee.name.toLowerCase()}: ${dollars(fee.amount)}`;
   return text.slice(0, 255 - end.length) + end;
 }
 
@@ -199,7 +199,10 @@ module.exports = async function handler(request, response) {
     // The guns after any discount, the card processing fee on that (_cardfee.js), and both together: what the card is charged.
     const gunsTotal = sum(unitPrices);
     const fee = cardFee(gunsTotal);
-    const amount = sum([gunsTotal, fee.amount]);
+    // The tax on guns built on GDE Design (user, Jan 1, 2027): rate and rule in _armorybuild.js, the same the page shows.
+    const taxed = sum(cart.map((id, i) => (personal[id]?.personal?.kind === "build" ? unitPrices[i] : 0)));
+    const tax = armoryBuild.taxOn(taxed, String(body.customer?.fflState ?? "").trim());
+    const amount = sum([gunsTotal, fee.amount, tax.amount]);
     const savedAmount = Math.round((sum(listPrices) - gunsTotal) * 100) / 100;
     const discount = promoCode
       ? { type: promoCode.welcome ? "welcome" : "promo", name: promoCode.welcome ? `Welcome code ${promoCode.code}` : `Code ${promoCode.code}`, code: promoCode.code, kind: promoCode.kind, value: promoCode.value,
@@ -218,7 +221,7 @@ module.exports = async function handler(request, response) {
     // The buyer must have seen the total with the fee before paying: the page sends the total it shows, and a different one
     // (or none, from a page left open since before the fee) stops here. script.js then shows the right total.
     if (!(Math.abs(Number(body.total ?? NaN) - amount) < 0.01)) {
-      return response.status(409).json({ error: `The total for this order is ${dollars(amount)}, including the ${fee.name.toLowerCase()} of ${dollars(fee.amount)}. Please refresh the page to see it, then continue.`,
+      return response.status(409).json({ error: `The total for this order is ${dollars(amount)}, including the ${fee.name.toLowerCase()} of ${dollars(fee.amount)}${tax.amount ? ` and ${tax.name.toLowerCase()} of ${dollars(tax.amount)}` : ""}. Please refresh the page to see it, then continue.`,
         amount: amount.toFixed(2), cardFee: fee });
     }
     const embedded = body.embedded === true;
@@ -233,6 +236,7 @@ module.exports = async function handler(request, response) {
       environment,
       amount,
       cardFee: fee,
+      ...(tax.amount ? { tax } : {}),
       items: items.map((item, i) => ({ listing: personal[item.id]?.gun || item.id, name: item.product.name, price: item.unitPrice, ...(discount ? { listPrice: item.listPrice } : {}),
         ...(personal[item.id] ? { personal: { ...personal[item.id].personal, pictures: pictureCounts[i] } } : {}) })),
       ...(discount ? { discount } : {}),
@@ -255,7 +259,7 @@ module.exports = async function handler(request, response) {
           amount: amount.toFixed(2),
           order: {
             invoiceNumber,
-            description: withFee(`GDE Collectibles order: ${items.map(item => item.product.name).join(", ")}${discount ? ` (${discount.name}, ${discount.label || `${discount.percent}% off`})` : ""}`, fee)
+            description: withFee(`GDE Collectibles order: ${items.map(item => item.product.name).join(", ")}${discount ? ` (${discount.name}, ${discount.label || `${discount.percent}% off`})` : ""}`, fee, tax)
           },
           lineItems: {
             lineItem: [...items.map(item => ({
@@ -264,7 +268,8 @@ module.exports = async function handler(request, response) {
               description: cleanText(personal[item.id] ? `${personal[item.id].personal.text}, ${personal[item.id].personal.details}` : `${item.product.platform} ${item.product.finish}`, 255),
               quantity: "1",
               unitPrice: item.unitPrice.toFixed(2)
-            })), { itemId: "card-fee", name: fee.name, description: `${fee.percent}% of ${dollars(gunsTotal)}`, quantity: "1", unitPrice: fee.amount.toFixed(2) }]
+            })), { itemId: "card-fee", name: fee.name, description: `${fee.percent}% of ${dollars(gunsTotal)}`, quantity: "1", unitPrice: fee.amount.toFixed(2) },
+              ...(tax.amount ? [{ itemId: "tax", name: tax.name, description: `${tax.percent}% of ${dollars(taxed)}`, quantity: "1", unitPrice: tax.amount.toFixed(2) }] : [])]
           },
           customer: { email: cleanText(customer.email, 255) },
           billTo: {
