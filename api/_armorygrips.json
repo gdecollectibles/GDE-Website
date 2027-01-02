@@ -82,15 +82,16 @@
   },
   "checkered-black": {
    "name": "Black Checkered",
-   "maker": "LOK Grips",
-   "shop": "LOK Grips",
-   "url": "https://lokgrips.com/walther-ppk-s-checkered/",
-   "part": "WPPKSC-B",
-   "price": 74.95,
-   "fit": "Color Black. For the current Fort Smith .380 only: the shop says it may not work on S&W and Interarms guns. Not for the .22. Made on demand, usually ships in 3 to 5 business days."
+   "buy": false,
+   "why": "The grips that come with the gun (user, Jan 2, 2027): free, nothing to buy. Before that it was LOK WPPKSC-B, $74.95, https://lokgrips.com/walther-ppk-s-checkered/"
   }
  },
  "eagle": {
+  "factory-black": {
+   "name": "Factory Black",
+   "buy": false,
+   "why": "The rubber grips that come with the gun (user, Jan 2, 2027, with photos): free, nothing to buy."
+  },
   "smooth-black": {
    "name": "Black Smooth",
    "maker": "Hogue",

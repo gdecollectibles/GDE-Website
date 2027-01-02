@@ -613,7 +613,7 @@
     "dark-walnut": 125,
     "blackwood": 125,
     "redwood": 125,
-    "checkered-black": 150
+    "checkered-black": 0
    },
    "slide": {
     "steel": {
@@ -801,6 +801,7 @@
     "gold": 100
    },
    "grip": {
+    "factory-black": 0,
     "smooth-black": 200,
     "checkered-black": 250,
     "scales-black": 225,
