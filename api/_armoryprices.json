@@ -16,8 +16,8 @@
    },
    "metal": {
     "steel": 100,
-    "blue": 350,
-    "gold": 350,
+    "blue": 300,
+    "gold": 300,
     "rose": 550
    },
    "work": {
@@ -322,8 +322,8 @@
    "base": 1250,
    "metal": {
     "steel": 100,
-    "blue": 350,
-    "gold": 350,
+    "blue": 300,
+    "gold": 300,
     "rose": 550
    },
    "work": {
@@ -592,7 +592,7 @@
    },
    "metal": {
     "steel": 100,
-    "gold": 350,
+    "gold": 300,
     "rose": 550
    },
    "work": {
@@ -788,8 +788,8 @@
    "base": 2100,
    "metal": {
     "steel": 100,
-    "blue": 350,
-    "gold": 350,
+    "blue": 300,
+    "gold": 300,
     "rose": 550
    },
    "work": {
@@ -1031,7 +1031,7 @@
    "base": 1700,
    "metal": {
     "steel": 100,
-    "gold": 350,
+    "gold": 300,
     "rose": 550
    },
    "work": {
@@ -1186,8 +1186,8 @@
    "base": 1150,
    "metal": {
     "steel": 100,
-    "blue": 350,
-    "gold": 350,
+    "blue": 300,
+    "gold": 300,
     "rose": 550
    },
    "work": {
