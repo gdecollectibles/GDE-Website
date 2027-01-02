@@ -189,7 +189,7 @@ function checkBuild(sent, home) {
   if (!sent || typeof sent !== "object") return again;
   // masks, added scrolls and drawings of older links have no price, nor has a link from when guns could be painted by hand (painted=yes; no Paint since Dec 29): a request. Looked for in the whole link, because from() reads only its first 3000 letters; what is longer than that cannot be read whole, so it is not sold either
   const whole = String(sent.link || "").replace(/^[^#]*#/, ""); if (whole.length > 3000 || ["own", "painted"].some((k) => new URLSearchParams(whole).getAll(k).some(Boolean))) return { status: 409, error: "This gun has no fixed price. Please send us a request and we tell you what it costs." };
-  const b = from(sent.link), g = own(PRICES.guns, b.gun || ""); if (b.gun === "glock") return { status: 409, error: "We do not offer the Glock 19 any more. The Glock 43X is on GDE Design, or call us at 1-786-473-9020." }; if (!g) return again; b.grip = gripOn(b.gun, b);
+  const b = from(sent.link), g = own(PRICES.guns, b.gun || ""); if (b.gun === "glock") return { status: 409, error: "We do not offer the Glock 19 any more. Questions? Call us at 1-786-473-9020." }; if (!g) return again; b.grip = gripOn(b.gun, b);
   if (!g.calibers.includes(sent.caliber) || sent.caliber !== b.caliber /* the lettering on the gun and the order say the same */ || Object.keys(PLACE).some((k) => [...b[k]].length > mostOf(b.gun, k))) return again;
   const words = Object.keys(PLACE).filter((k) => b[k]); if (words.length && !own(FONT, b.font)) return again;
   const q = quote(b.gun, b); if (!q.ok) return { status: 409, error: "This gun has no fixed price. Please send us a request and we tell you what it costs." };
