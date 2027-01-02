@@ -160,8 +160,8 @@ module.exports = async function handler(request, response) {
     }
     // Guns built in the GDE Armory are in the cart as "ab-…", with their choices in body.designs; the price is worked out in _armorybuild.js.
     for (const id of new Set((Array.isArray(body.cart) ? body.cart : []).filter(armoryBuild.isBuild))) {
-      const sent = body.designs && Object.hasOwn(body.designs, id) ? body.designs[id] : null, built = armoryBuild.checkBuild(sent, armory.home(request));
-      if (built.error) return response.status(built.status).json({ error: built.error });
+      const sent = body.designs && Object.hasOwn(body.designs, id) ? body.designs[id] : null, built = armoryBuild.checkBuild(sent, armory.home(request) || armory.SITE);
+      if (built.error) return response.status(built.status).json({ error: built.status === 409 && !armory.home(request) ? "A gun you built on GDE Design has a new price or can no longer be bought online. Please open your cart on gdedesign.com and press Checkout there again." : built.error });
       personal[id] = built; pictures[id] = sent.pictures;
       inventory[id] = { name: built.name, price: String(built.price), platform: built.platform, finish: built.finish, availability: "Made to order", soldOut: false };
     }
@@ -199,9 +199,9 @@ module.exports = async function handler(request, response) {
     // The guns after any discount, the card processing fee on that (_cardfee.js), and both together: what the card is charged.
     const gunsTotal = sum(unitPrices);
     const fee = cardFee(gunsTotal);
-    // The tax on guns built on GDE Design (user, Jan 1, 2027): rate and rule in _armorybuild.js, the same the page shows.
-    const taxed = sum(cart.map((id, i) => (personal[id]?.personal?.kind === "build" ? unitPrices[i] : 0)));
-    const tax = armoryBuild.taxOn(taxed, String(body.customer?.fflState ?? "").trim());
+    // The tax (user, Jan 1, 2027: "add 7% taxes", on this checkout for every gun), on the guns after any discount, not on the
+    // card fee. Rate and rule in _armorybuild.js (TAX, TAX_STATES); the pages get them from api/catalog.js.
+    const tax = armoryBuild.taxOn(gunsTotal, String(body.customer?.fflState ?? "").trim());
     const amount = sum([gunsTotal, fee.amount, tax.amount]);
     const savedAmount = Math.round((sum(listPrices) - gunsTotal) * 100) / 100;
     const discount = promoCode
@@ -222,7 +222,7 @@ module.exports = async function handler(request, response) {
     // (or none, from a page left open since before the fee) stops here. script.js then shows the right total.
     if (!(Math.abs(Number(body.total ?? NaN) - amount) < 0.01)) {
       return response.status(409).json({ error: `The total for this order is ${dollars(amount)}, including the ${fee.name.toLowerCase()} of ${dollars(fee.amount)}${tax.amount ? ` and ${tax.name.toLowerCase()} of ${dollars(tax.amount)}` : ""}. Please refresh the page to see it, then continue.`,
-        amount: amount.toFixed(2), cardFee: fee });
+        amount: amount.toFixed(2), cardFee: fee, tax: { percent: tax.percent, name: tax.name, states: armoryBuild.TAX_STATES } });
     }
     const embedded = body.embedded === true;
     const invoiceNumber = `GDE-${Date.now().toString().slice(-10)}`;
@@ -269,7 +269,7 @@ module.exports = async function handler(request, response) {
               quantity: "1",
               unitPrice: item.unitPrice.toFixed(2)
             })), { itemId: "card-fee", name: fee.name, description: `${fee.percent}% of ${dollars(gunsTotal)}`, quantity: "1", unitPrice: fee.amount.toFixed(2) },
-              ...(tax.amount ? [{ itemId: "tax", name: tax.name, description: `${tax.percent}% of ${dollars(taxed)}`, quantity: "1", unitPrice: tax.amount.toFixed(2) }] : [])]
+              ...(tax.amount ? [{ itemId: "tax", name: tax.name, description: `${tax.percent}% of ${dollars(gunsTotal)}`, quantity: "1", unitPrice: tax.amount.toFixed(2) }] : [])]
           },
           customer: { email: cleanText(customer.email, 255) },
           billTo: {

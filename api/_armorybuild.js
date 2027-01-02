@@ -108,7 +108,7 @@ function partsOf(gun, b) {
 }
 
 // The card processing fee (user, Dec 27: 3% on both checkouts), for the page to show. The shop's own api/_cardfee.js decides what is charged; apply.mjs stops when the two rates differ, and the shop takes no payment when the page showed another total.
-// The tax (user, Jan 1, 2027: "add 7% taxes"), on the price of the guns, not on the card fee. Only on guns built on GDE Design. TAX_STATES = null: every order; ["Florida"]: only when the FFL dealer, where the gun is shipped to, is there.
+// The tax (user, Jan 1, 2027: "add 7% taxes"), on the price of the guns, not on the card fee. The shop takes it from here for all its guns, its own too ("add there as well"). TAX_STATES = null: every order; ["Florida"]: only when the FFL dealer, where the gun is shipped to, is there.
 const TAX = 7, TAX_STATES = null, taxOn = (total, state) => ({ percent: TAX, name: `Tax (${TAX}%)`, amount: !TAX_STATES || TAX_STATES.includes(String(state || "")) ? Math.round(Math.round(total * 100) * TAX / 100) / 100 : 0 });
 const CARD_FEE = 3, feeOn = (total) => ({ percent: CARD_FEE, name: `Card processing fee (${CARD_FEE}%)`, amount: Math.round(Math.round(total * 100) * CARD_FEE / 100) / 100 });
 

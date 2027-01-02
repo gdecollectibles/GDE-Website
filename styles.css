@@ -714,4 +714,6 @@ body.side-cart-locked{overflow:hidden}
 @media(max-width:600px){.sale-banner{letter-spacing:.06em}.sale-words{padding:0 8px}.sale-star{margin:0 .4em}.sale-clock{font-size:1.22em;letter-spacing:.06em}}
 @media(max-width:360px){.sale-banner{font-size:.56rem;letter-spacing:.04em}.sale-words{padding:0 6px}}
 /* What is engraved on a personalized gun, in the cart and at checkout (user, Dec 14). */
+/* guns built on GDE Design: the whole gun in the picture, and how its price adds up */
+.built-gun[style]{background-size:contain!important;background-color:#000}details.personal-note summary{cursor:pointer}details.personal-note dl{margin:6px 0 0;display:grid;gap:3px}details.personal-note dl div{display:flex;justify-content:space-between;gap:14px;border:0;padding:0}details.personal-note dt,details.personal-note dd{margin:0;font-size:inherit;color:inherit}
 .personal-note{margin:5px 0 0!important;font-size:.76rem!important;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}

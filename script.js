@@ -390,9 +390,11 @@ for (const p of Object.values(products)) p.soldOut = p.availability.includes("So
 // The card processing fee (api/_cardfee.js, sent with the live prices): { percent, name }. Null until it has arrived; the
 // server works the fee out itself and takes no payment when the page showed another total.
 let cardFeeRate = null;
+let taxRate = null; // { percent, name, states }, the same way (user, Jan 1, 2027); states null = every order, else only when the FFL dealer is there
 let checkoutTotal = null; // what the checkout page shows, sent along with the payment request
 const applyLive = live => {
   if (Number(live?.cardFee?.percent) > 0) cardFeeRate = live.cardFee;
+  if (Number(live?.tax?.percent) > 0) taxRate = live.tax;
   for (const [k, l] of Object.entries(live?.listings || {})) {
     const p = products[k];
     if (!p) continue;
@@ -404,7 +406,9 @@ const applyLive = live => {
 const toCents = n => Math.round(n * 100) / 100;
 const cardFeeOn = charged => cardFeeRate ? Math.round(Math.round(charged * 100) * cardFeeRate.percent / 100) / 100 : 0;
 const dollars = n => `$${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
-const cardFeeNote = () => cardFeeRate ? `A ${cardFeeRate.percent}% card processing fee is added at checkout.` : "";
+const taxedHere = () => !!taxRate && (!taxRate.states || taxRate.states.includes(document.querySelector("#purchaseForm [name=fflState]")?.value || ""));
+const taxOnGuns = charged => taxedHere() ? Math.round(Math.round(charged * 100) * taxRate.percent / 100) / 100 : 0;
+const cardFeeNote = () => !cardFeeRate ? "" : taxRate ? `${taxRate.percent}% tax${taxRate.states ? ` (${taxRate.states.join(", ")} only)` : ""} and a ${cardFeeRate.percent}% card processing fee are added at checkout.` : `A ${cardFeeRate.percent}% card processing fee is added at checkout.`;
 const isBuyable = p => !!p && !p.availability.includes("Archive") && !p.soldOut;
 // Holiday sale (user, Nov 16; was "Christmas"): the listed price is the sale price. The "was" price shown struck through beside it is
 // the listed price ÷ 0.9, rounded to the nearest $100. Display only: buyers still pay the listed price. Ends on its own
@@ -485,6 +489,34 @@ const listPersonal = (id, d) => {
   Object.defineProperty(products, id, { value: item, enumerable: false, configurable: true });
 };
 for (const [id, d] of Object.entries(getPersonal())) listPersonal(id, d);
+// Guns built on GDE Design (user, Jan 1, 2027: they are checked and paid here). Its Checkout button leaves the cart at
+// api/armory-cart.js and opens /checkout?design=<id>; the guns then stay in this browser as "ab-…" and are items like any
+// other. Names, prices and details come from the server, which works the price out once more when the buyer pays.
+const BUILD_ID = /^ab-[a-z0-9]{6,24}$/;
+const getBuilds = () => { try { return JSON.parse(localStorage.getItem("gdeBuilds")) || {}; } catch { return {}; } };
+const listBuild = (id, d) => {
+  if (!BUILD_ID.test(id) || !(d?.total > 0) || !/^https?:\/\/[a-z0-9.:-]+$/.test(d.home || "")) return;
+  const picture = /^[A-Za-z0-9+/=]+$/.test(d.pictures?.[0] || "") ? [`data:image/jpeg;base64,${d.pictures[0]}`] : [];
+  Object.defineProperty(products, id, { enumerable: false, configurable: true, value: { name: plainText(d.name), price: usdWhole(d.total), platform: plainText(d.caliber), finish: "Built on GDE Design",
+    availability: "Made to order", soldOut: false, image: "built-gun", photos: picture, collectionNumber: "Custom gun", url: plainText(`${d.home}/#${d.link}`), build: d } });
+};
+let arriving = ""; // what the checkout says while the guns are on their way, or why they did not come
+const bringBuilds = async id => {
+  try {
+    arriving = "Bringing your gun over from GDE Design&hellip;";
+    const response = await fetch(`/api/armory-cart?id=${id}`, { cache: "no-store" }), { guns, home, error } = await response.json().catch(() => ({}));
+    if (!response.ok || !guns?.length) throw new Error(error || "");
+    // The cart there is the whole truth: guns from an earlier visit go, guns of this shop stay. Without room for the pictures the choices are enough.
+    const keep = n => { try { localStorage.setItem("gdeBuilds", JSON.stringify(Object.fromEntries(guns.map(({ id, ...g }) => [id, { ...g, home, pictures: g.pictures.slice(0, n) }])))); return true; } catch { return false; } };
+    localStorage.removeItem("gdeBuilds");
+    if (!keep(2) && !keep(1) && !keep(0)) throw new Error("This browser does not keep anything for us (a private window?). Please try another one.");
+    localStorage.setItem("gdeRequestCart", JSON.stringify([...guns.map(g => g.id), ...getCart().filter(item => !BUILD_ID.test(item))]));
+    location.replace("/checkout");
+  } catch (error) {
+    arriving = `${plainText(error.message || "Your gun could not be brought over from GDE Design.")} Your cart is still on <a class="text-link" href="https://gdedesign.com/#cart">gdedesign.com</a>.`;
+    renderCheckoutSummary();
+  }
+};
 // Puts a design in the cart; returns its id, or null when this browser has no room for it.
 const addPersonal = d => {
   const id = `pz-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kept = getPersonal(), cart = getCart();
@@ -496,7 +528,8 @@ const addPersonal = d => {
 };
 const plainText = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // What is engraved and how the price adds up, under a personalized gun in the cart and at checkout.
-const personalNote = p => p.personal ? `<p class="personal-note">&ldquo;${plainText(p.personal.text)}&rdquo; · ${plainText(p.personal.summary)}</p><p class="personal-note">Gun ${products[p.listing].price}${personalAddOns(p.personal).map(a => ` + ${a.label.toLowerCase()} ${usdWhole(a.price)}`).join("")}</p>` : "";
+const personalNote = p => p.build ? `<p class="personal-note">${plainText(p.build.details)}</p><details class="personal-note"><summary>How the price adds up</summary><dl><div><dt>Gun</dt><dd>${usdWhole(p.build.gunPrice)}</dd></div>${(p.build.addOns || []).map(a => `<div><dt>${plainText(a.label)}</dt><dd>${usdWhole(a.price)}</dd></div>`).join("")}</dl></details>` : p.personal ? `<p class="personal-note">&ldquo;${plainText(p.personal.text)}&rdquo; · ${plainText(p.personal.summary)}</p><p class="personal-note">Gun ${products[p.listing].price}${personalAddOns(p.personal).map(a => ` + ${a.label.toLowerCase()} ${usdWhole(a.price)}`).join("")}</p>` : "";
+for (const [id, d] of Object.entries(getBuilds())) listBuild(id, d);
 const saveCart = cart => {
   localStorage.setItem("gdeRequestCart", JSON.stringify(cart));
   updateCartCount();
@@ -940,7 +973,7 @@ const sideCart = (() => {
     root.querySelector(".side-cart-count").textContent = cart.length ? `(${cart.length})` : "";
     root.querySelector(".side-cart-items").innerHTML = cart.length ? cart.map(item => {
       const p = products[item];
-      return `<div class="side-cart-item"><a class="mini-image ${p.image}" href="/gun/${p.listing || item}"${productImageStyle(p)} tabindex="-1" aria-hidden="true"></a><div class="side-cart-copy"><a class="side-cart-name" href="/gun/${p.listing || item}">${p.name}</a><p>1 &times; ${priceHTML(p)}</p>${personalNote(p)}</div><button type="button" class="side-cart-remove" data-product="${item}" aria-label="Remove ${p.name}">&times;</button></div>`;
+      return `<div class="side-cart-item"><a class="mini-image ${p.image}" href="${p.url || `/gun/${p.listing || item}`}"${productImageStyle(p)} tabindex="-1" aria-hidden="true"></a><div class="side-cart-copy"><a class="side-cart-name" href="${p.url || `/gun/${p.listing || item}`}">${p.name}</a><p>1 &times; ${priceHTML(p)}</p>${personalNote(p)}</div><button type="button" class="side-cart-remove" data-product="${item}" aria-label="Remove ${p.name}">&times;</button></div>`;
     }).join("") : '<div class="side-cart-empty"><p>Your cart is empty.</p><a class="text-link" href="/collections">Browse collections <span>&rarr;</span></a></div>';
     root.querySelector(".side-cart-foot").hidden = !cart.length;
     root.querySelector(".side-cart-subtotal strong").textContent = `$${buyable.reduce((sum, item) => sum + priceNumber(products[item].price), 0).toLocaleString()}`;
@@ -1031,6 +1064,9 @@ if (document.querySelector("#checkoutSummaryItems")) {
   const queryProduct = renamed(new URLSearchParams(location.search).get("product") || "") || null;
   if (queryProduct && products[queryProduct]) addToCart(queryProduct, false);
   renderCheckoutSummary();
+  document.querySelector("#purchaseForm [name=fflState]")?.addEventListener("change", () => { if (taxRate?.states) renderCheckoutSummary(); });
+  const handed = new URLSearchParams(location.search).get("design");
+  if (/^[a-f0-9]{32}$/.test(handed || "")) { bringBuilds(handed); renderCheckoutSummary(); }
 }
 // The discount code in the checkout box (window.gdeFFCode, set by gde-account.js): GDE's own discount code (type
 // "promo", percent or dollars off) or the buyer's welcome code (type "welcome"). One per order. The payment API works
@@ -1055,15 +1091,16 @@ function renderDiscountRow(pay) {
     row.innerHTML = `<dt>${pay.name} (${pay.label})</dt><dd>&minus;${dollars(pay.off)}</dd>`;
   } else row?.remove();
 }
-// The guns' subtotal and the card processing fee as lines of their own above the total. Returns the total with the fee.
+// The guns' subtotal, the tax and the card processing fee as lines of their own above the total. Returns the total with both.
 function renderCardFee(listTotal, charged) {
   const priceRow = document.querySelector("#summaryPrice")?.closest(".summary-price");
-  document.querySelectorAll("#summarySubtotal, #summaryCardFee").forEach(row => row.remove());
-  const fee = cardFeeOn(charged);
-  checkoutTotal = toCents(charged + fee);
+  document.querySelectorAll("#summarySubtotal, #summaryTax, #summaryCardFee").forEach(row => row.remove());
+  const fee = cardFeeOn(charged), tax = taxOnGuns(charged);
+  checkoutTotal = toCents(charged + tax + fee);
   if (!priceRow || !fee) return checkoutTotal;
   const line = (id, name, value) => { const row = document.createElement("div"); row.id = id; row.className = "summary-collector"; row.innerHTML = `<dt>${name}</dt><dd>${dollars(value)}</dd>`; return row; };
   (document.querySelector("#summaryCollector") || priceRow).before(line("summarySubtotal", "Subtotal", listTotal));
+  if (tax) priceRow.before(line("summaryTax", taxRate.name, tax));
   priceRow.before(line("summaryCardFee", cardFeeRate.name, fee));
   return checkoutTotal;
 }
@@ -1072,13 +1109,13 @@ function renderCheckoutSummary() {
   if (!summary) return;
   const cart = getCart().filter(item => isBuyable(products[item]));
   if (cart.length) {
-    summary.innerHTML=cart.map(item=>{const p=products[item];return `<div class="checkout-summary-item"><div class="mini-image ${p.image}"${productImageStyle(p)}></div><div><h2>${p.name}</h2><p>${p.platform} · ${p.finish}</p>${personalNote(p)}<strong>${p.price}</strong></div></div>`}).join("");
+    summary.innerHTML=cart.map(item=>{const p=products[item];return `<div class="checkout-summary-item"><div class="mini-image ${p.image}"${productImageStyle(p)}></div><div><h2>${p.name}</h2><p>${p.platform} · ${p.finish}</p>${personalNote(p)}<strong>${p.price}</strong></div></div>`}).join("") + (cart.some(item => products[item].build) ? '<p class="personal-note">A custom gun cannot be canceled or refunded once work or allocation has begun.</p>' : "");
     const listTotal = cart.reduce((sum,item)=>sum+priceNumber(products[item].price),0);
     const pay = codeTotal(cart.map(item => priceNumber(products[item].price)));
     renderDiscountRow(pay);
     setText("#summaryPrice", dollars(renderCardFee(listTotal, pay ? pay.total : listTotal)));
   } else {
-    summary.innerHTML='<div class="checkout-empty"><p>No collections selected.</p><a class="text-link" href="/collections">Browse collections &rarr;</a></div>';
+    summary.innerHTML = arriving ? `<div class="checkout-empty"><p>${arriving}</p></div>` : '<div class="checkout-empty"><p>No collections selected.</p><a class="text-link" href="/collections">Browse collections &rarr;</a></div>';
   }
 }
 
@@ -1107,15 +1144,16 @@ async function startAuthorizeCheckout({button, status, cart, customer, resetText
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cart, customer, embedded, code: window.gdeFFCode?.code || undefined, total: checkoutTotal,
-        designs: Object.fromEntries(Object.entries(getPersonal()).filter(([id]) => cart.includes(id))) })
+        designs: Object.fromEntries(Object.entries(getPersonal()).filter(([id]) => cart.includes(id)).concat(Object.entries(getBuilds()).filter(([id]) => cart.includes(id)).map(([id, { link, caliber, total, pictures }]) => [id, { link, caliber, total, pictures }]))) })
     });
     const result = await response.json().catch(() => ({}));
     // The total on the page was not the server's (the fee had not loaded, or its rate changed): show the right one, and the
     // buyer presses the button again. A gun price that changed needs a refresh, which the server's own message says.
     if (response.status === 409 && result.cardFee) {
       cardFeeRate = result.cardFee;
+      if (result.tax) taxRate = result.tax;
       renderCheckoutSummary();
-      if (checkoutTotal === Number(result.amount)) throw new Error(`Your total is ${dollars(checkoutTotal)}, including the ${result.cardFee.name.toLowerCase()}. Please check it above, then press the button again to continue.`);
+      if (checkoutTotal === Number(result.amount)) throw new Error(`Your total is ${dollars(checkoutTotal)}, including ${result.tax && taxOnGuns(100) ? `${result.tax.name.toLowerCase()} and ` : ""}the ${result.cardFee.name.toLowerCase()}. Please check it above, then press the button again to continue.`);
     }
     if (!response.ok || !result.token || !result.paymentUrl) throw new Error(result.error || "Unable to start Authorize.net checkout.");
     const form = document.createElement("form");
@@ -1250,6 +1288,12 @@ if (document.querySelector(".payment-success-order")) {
   const order = new URLSearchParams(location.search).get("order");
   if (order && /^GDE-\d+$/.test(order)) document.querySelector(".payment-success-order").textContent = `Order ${order}`;
   try { sessionStorage.removeItem("gdeFFCode"); localStorage.removeItem("gdeRef"); } catch {}
+  const built = getCart().map(item => products[item]?.build).find(Boolean);
+  if (built) {
+    saveCart(getCart().filter(item => !BUILD_ID.test(item)));
+    localStorage.removeItem("gdeBuilds");
+    document.querySelector(".confirmation-panel .button")?.insertAdjacentHTML("afterend", ` <a class="button secondary" href="${built.home}/payment-success">Back to GDE Design</a>`);
+  }
 }
 renderPaymentSummary();
 function renderPaymentSummary() {

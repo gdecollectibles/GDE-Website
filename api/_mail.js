@@ -462,7 +462,7 @@ function orderEmail(order, { guns = {} } = {}) {
   const subtotal = items.reduce((s, i) => s + (Number(i.listPrice ?? i.price) || 0), 0);
   const total = Number(order.amount) || 0;
   const fee = Number(order.cardFee?.amount) || 0; // card processing fee (_cardfee.js); orders before Dec 2026 have none
-  const tax = Number(order.tax?.amount) || 0; // only on guns built on GDE Design, since Jan 2027 (_armorybuild.js)
+  const tax = Number(order.tax?.amount) || 0; // since Jan 2027 (taxOn in _armorybuild.js); orders before have none
   const saved = Math.round((subtotal + fee + tax - total) * 100) / 100;
   const discountName = order.discount?.name || "Discount";
   const when = new Date(order.createdAt || Date.now()).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
