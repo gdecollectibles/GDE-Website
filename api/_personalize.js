@@ -1,6 +1,7 @@
 // "Personalized" guns in an order (personalized.html, user Dec 14, 2026): a scroll gun with a name or initials engraved.
 // The cart sends each one's choices; this checks them again and works out the extras, so the price never comes from the page.
-// personalized.js has the same guns, places, fonts and colors, and script.js (PERSONAL_PRICES) the same prices: change them together.
+// The page made way for GDE Design (user, Jan 1, 2027) and create-authorize-payment.js takes no new ones. This stays for the orders already
+// placed (emails, account, admin.js) and for savePictures, which checkout still calls.
 // The two preview pictures are kept apart from the order, so orders stay small:
 //   gde:orderpic:<invoice>:<line>:<n>   base64 JPEG, n = 0 close-up, 1 full gun, kept a year (admin.js order-picture reads them)
 const crypto = require("node:crypto");

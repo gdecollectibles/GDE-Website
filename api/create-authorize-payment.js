@@ -107,7 +107,7 @@ function readBody(request) {
     let body = "";
     request.on("data", chunk => {
       body += chunk;
-      if (body.length > 3500000) { // personalized guns come with their preview pictures
+      if (body.length > 3500000) { // guns built on GDE Design come with their preview pictures
         reject(new Error("Request body is too large."));
         request.destroy();
       }
@@ -147,16 +147,11 @@ module.exports = async function handler(request, response) {
   try {
     const body = await readBody(request);
     const inventory = await liveInventory();
-    // Personalized guns (user, Dec 14, 2026) are in the cart as "pz-…" with their choices in body.designs. Each becomes a
-    // line of its own: the listing it is made on, plus the extras worked out here (_personalize.js), never the page's price.
+    // The Personalized page made way for GDE Design (user, Jan 1, 2027), so its guns ("pz-…" in the cart) can't be ordered any more. script.js
+    // takes them out of saved carts; this answers a page left open from before. `personal` still carries an order line's choices.
     const personal = {}, pictures = {};
-    for (const id of new Set((Array.isArray(body.cart) ? body.cart : []).filter(personalize.isPersonal))) {
-      const sent = body.designs && Object.hasOwn(body.designs, id) ? body.designs[id] : null, checked = personalize.checkDesign(sent);
-      if (checked.error || !inventory[checked.gun]) return response.status(400).json({ error: checked.error || "That gun is no longer available. Please remove it from your cart." });
-      personal[id] = checked; pictures[id] = sent.pictures;
-      const gun = inventory[checked.gun], extra = checked.personal.addOns.reduce((s, a) => s + a.price, 0);
-      checked.personal.gunPrice = priceNumber(gun.price);
-      inventory[id] = { ...gun, name: `${gun.name}, Personalized`, price: String(checked.personal.gunPrice + extra) };
+    if (Array.isArray(body.cart) && body.cart.some(personalize.isPersonal)) {
+      return response.status(400).json({ error: "The gun with your engraving can no longer be ordered online. Please refresh the page to update your cart, or call us at 1-786-473-9020." });
     }
     // Guns built in the GDE Armory are in the cart as "ab-…", with their choices in body.designs; the price is worked out in _armorybuild.js.
     for (const id of new Set((Array.isArray(body.cart) ? body.cart : []).filter(armoryBuild.isBuild))) {
@@ -165,7 +160,7 @@ module.exports = async function handler(request, response) {
       personal[id] = built; pictures[id] = sent.pictures;
       inventory[id] = { name: built.name, price: String(built.price), platform: built.platform, finish: built.finish, availability: "Made to order", soldOut: false };
     }
-    if (Object.keys(personal).length > personalize.MOST_PER_ORDER) return response.status(400).json({ error: `Please order up to ${personalize.MOST_PER_ORDER} personalized guns at a time, or call us at 1-786-473-9020.` });
+    if (Object.keys(personal).length > personalize.MOST_PER_ORDER) return response.status(400).json({ error: `Please order up to ${personalize.MOST_PER_ORDER} custom guns at a time, or call us at 1-786-473-9020.` });
     const cart = [...new Set(Array.isArray(body.cart) ? body.cart : [])]
       .filter(id => inventory[id] && !inventory[id].availability.includes("Archive"));
     const soldOut = cart.filter(id => inventory[id].soldOut);
